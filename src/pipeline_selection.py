@@ -14,22 +14,22 @@ from src.overfitting_diagonistic import diagnose_overfitting
 from sklearn.metrics import r2_score
 
 logger = logging.getLogger(__name__)
+
 _ae_cache = {}
 
 def _get_cached_ae(X_train, config):
-    """Train AE once per (input_dim, config) combo; reuse across folds."""
     key = (X_train.shape[1], config["dim_reduction"]["n_components"],
            tuple(config["dim_reduction"]["autoencoder"]["hidden_dims"]))
 
     if key not in _ae_cache:
-        X_enc, encode_fn, epochs = _fit_autoencoder(X_train, config)
-        _ae_cache[key] = encode_fn
+        X_enc, encode_fn, epochs, ae_model = _fit_autoencoder(X_train, config)
+        _ae_cache[key] = ae_model
         print(f"    [AE cache] Trained new AE (key={key}), {epochs} epochs")
     else:
-        encode_fn = _ae_cache[key]
+        ae_model = _ae_cache[key]
         print(f"    [AE cache] Reusing cached AE (key={key})")
 
-    return encode_fn
+    return ae_model
 
 def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
                   num_cols: list, cat_cols: list, cfg: dict,
@@ -68,7 +68,7 @@ def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
 
             cfg_local["dim_reduction"] = {**cfg["dim_reduction"], "method": red_m}
             try:
-                X_tr_r, X_val_r, _ = reduce(X_tr_s, X_val_s, cfg_local)
+                X_tr_r, X_val_r, _, fitted_red_m = reduce(X_tr_s, X_val_s, cfg_local)
             except Exception as e:
                 logger.warning(f"  [skip] {scale_m}/{red_m}/{model_name}: {e}")
                 break

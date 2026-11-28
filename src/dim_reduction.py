@@ -8,6 +8,11 @@ from sklearn.decomposition import PCA, TruncatedSVD
 from sklearn.random_projection import GaussianRandomProjection
 
 
+# ─── Autoencoder ──────────────────────────────────────────────────────
+import torch
+import numpy as np
+from sklearn.base import BaseEstimator, TransformerMixin
+
 class Autoencoder(nn.Module):
     def __init__(self, input_dim, hidden_dims, bottleneck_dim):
         super().__init__()
@@ -31,6 +36,30 @@ class Autoencoder(nn.Module):
 
     def encode(self, x):
         return self.encoder(x)
+
+class AutoencoderTransformer(BaseEstimator, TransformerMixin):
+    """Wraps a fitted PyTorch Autoencoder's encoder as a sklearn transformer."""
+
+    def __init__(self, model: Autoencoder):
+        self.model = model
+
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        X = np.asarray(X, dtype=np.float32)
+        self.model.eval()
+        with torch.no_grad():
+            latent = self.model.encode(torch.FloatTensor(X)).numpy()
+        return latent
+
+    def get_params(self, deep=True):
+        return {"model": self.model}
+
+    def set_params(self, **params):
+        for k, v in params.items():
+            setattr(self, k, v)
+        return self
 
 def _fit_autoencoder(X_train: np.ndarray, config: dict):
     """Train AE on X_train, return (X_train_encoded, X_test_encoded_fn)."""
@@ -125,40 +154,43 @@ def _fit_autoencoder(X_train: np.ndarray, config: dict):
         with torch.no_grad():
             return model.encode(Xt).cpu().numpy()
 
-    return X_train_enc, _encode_test, actual_epochs  # ← return actual epochs used
+    return X_train_enc, _encode_test, actual_epochs, model
 
 
+# ─── Public API ───────────────────────────────────────────────────────
 def reduce(X_train: np.ndarray, X_test: np.ndarray, config: dict):
     """
     Fit reducer on X_train, transform both.
-    Returns (X_train_reduced, X_test_reduced, reducer_name).
+    Returns (X_train_reduced, X_test_reduced, method, fitted_reducer).
     """
-    method = config["dim_reduction"]["method"]  # set per-iteration by caller
+    method = config["dim_reduction"]["method"]
     k = min(config["dim_reduction"]["n_components"],
             min(X_train.shape[0], X_train.shape[1]))
 
     if method == "autoencoder":
-        X_train_red, _encode_test, actual_epochs = _fit_autoencoder(X_train, config)
+        X_train_red, _encode_test, actual_epochs, ae_model = _fit_autoencoder(X_train, config)
         X_test_red = _encode_test(X_test)
         print(f"    [AE] Trained for {actual_epochs} epochs "
               f"(cap: {config['dim_reduction']['autoencoder']['epochs']})")
+        return X_train_red, X_test_red, method, ae_model
 
     elif method == "pca":
         reducer = PCA(n_components=k)
         X_train_red = reducer.fit_transform(X_train)
         X_test_red = reducer.transform(X_test)
+        return X_train_red, X_test_red, method, reducer
 
     elif method == "svd":
         reducer = TruncatedSVD(n_components=k, random_state=42)
         X_train_red = reducer.fit_transform(X_train)
         X_test_red = reducer.transform(X_test)
+        return X_train_red, X_test_red, method, reducer
 
     elif method == "random":
         reducer = GaussianRandomProjection(n_components=k, random_state=42)
         X_train_red = reducer.fit_transform(X_train)
         X_test_red = reducer.transform(X_test)
+        return X_train_red, X_test_red, method, reducer
 
     else:
         raise ValueError(f"Unknown dim_reduction method: {method}")
-
-    return X_train_red, X_test_red, method

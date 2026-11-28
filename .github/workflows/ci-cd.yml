@@ -59,13 +59,9 @@ jobs:
 
       - name: Download sample data
         run: |
-          # Bug #3: data/1_raw is gitignored; use a committed sample instead
-          # Option A: use a small committed sample
           if [ -d "data/sample_path" ]; then
             cp -r data/sample_path/* data/1_raw/ 2>/dev/null || mkdir -p data/1_raw && cp -r data/sample_path/* data/1_raw/
           fi
-          # Option B (uncomment if using S3):
-          # aws s3 cp s3://${{ secrets.S3_BUCKET }}/sample_path/ data/1_raw/ --recursive
 
       - name: Validate data schema
         run: |

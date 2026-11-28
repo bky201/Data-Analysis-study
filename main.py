@@ -9,18 +9,23 @@ import json
 import logging
 from pathlib import Path
 
+import pandas as pd
 import numpy as np
 
-from src.sample_data import generate_sample_data
 from src.cleaning import clean_data
 from src.imputation import impute_data, save_imputed
-from src.scaling import scale_all_methods
+from src.scaling import scale_all_methods, build_preprocessor
+from src.dim_reduction import reduce, AutoencoderTransformer, Autoencoder
+from sklearn.base import clone
+# from src.pipeline_selection import run_nested_cv, evaluate_final
 from src.pipeline_selection import run_nested_cv
 from src.evaluation import evaluate_final
 from src.statistical_test import (
     bootstrap_ci, bootstrap_difference,
     paired_t_test, friedman_test,
 )
+
+from src.sample_data import generate_sample_data
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -42,9 +47,9 @@ def main():
     if "--smoke" in sys.argv:
         cfg["imputation"]["n_imputations"] = 1
         cfg["dim_reduction"]["autoencoder"]["epochs"] = 10
-        cfg["scaling"]["methods"] = ["standard"]  # only one method
-        cfg["dim_reduction"]["methods"] = ["pca"]  # only one method
-        # Use a tiny sample of data
+        cfg["scaling"]["methods"] = ["standard"]
+        cfg["dim_reduction"]["methods"] = ["pca"]
+
         df = generate_sample_data(Path(cfg["data"]["sample_path"]), 100, 42)
 
     target_col = cfg["data"]["target_column"]
@@ -191,6 +196,86 @@ def main():
 
     logger.info(f"\n[done] Final report → results/final_report.json")
     logger.info(f"[done] Comparison table → results/comparison_summary.csv")
+
+    # ── 8. Serialize Best Pipeline ──
+    import joblib, torch
+
+    logger.info("=" * 60)
+    logger.info("STAGE 8: Serializing Best Pipeline")
+    logger.info("=" * 60)
+
+    best_scaling   = results_df.iloc[0]["scaling"]
+    best_reduction = results_df.iloc[0]["reduction"]
+    best_model     = results_df.iloc[0]["model"]
+
+    # Fitted preprocessor (already in all_scaled)
+    fitted_preprocessor = all_scaled[best_scaling][2]
+
+    # Fitted reducer — re-fit on full X_train (CV used folds; now fit on all)
+    cfg_local = {**cfg,
+                "scaling": {**cfg["scaling"], "method": best_scaling},
+                "dim_reduction": {**cfg["dim_reduction"], "method": best_reduction}}
+
+    # Rebuild preprocessor and fit on full train
+    preprocessor = build_preprocessor(cfg_local, num_cols, cat_cols)
+    X_train_df = pd.DataFrame(X_train_base, columns=num_cols + cat_cols)
+    X_test_df  = pd.DataFrame(X_test_base, columns=num_cols + cat_cols)
+    X_train_s  = np.asarray(preprocessor.fit_transform(X_train_df))
+    X_test_s   = np.asarray(preprocessor.transform(X_test_df))
+
+    # Fit reducer on full scaled data
+    X_train_r, X_test_r, _, fitted_reducer = reduce(X_train_s, X_test_s, cfg_local)
+
+    # Fit model on full reduced data
+    from src.models import build_models
+    all_models = build_models(cfg)
+    fitted_model = clone(all_models[best_model])
+    fitted_model.fit(X_train_r, y_train)
+
+    # Assemble pipeline
+    from typing import cast
+    from sklearn.base import BaseEstimator
+    from sklearn.pipeline import Pipeline
+
+    steps: list[tuple[str, BaseEstimator]] = [("preprocessor", preprocessor)]
+    if best_reduction != "none":
+        if best_reduction == "autoencoder":
+            steps.append(("reducer", AutoencoderTransformer(cast(Autoencoder, fitted_reducer))))
+        else:
+            steps.append(("reducer", cast(BaseEstimator, fitted_reducer)))
+    steps.append(("model", fitted_model))
+
+    full_pipeline = Pipeline(steps)
+
+    # ── Save ──
+    artifact_dir = results_dir / "best_pipeline"
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+
+    # sklearn parts → joblib
+    joblib.dump(full_pipeline, artifact_dir / "pipeline.joblib", compress=3)
+
+    # PyTorch model → native format (portable, inspectable, no pickle security risk)
+    if best_reduction == "autoencoder":
+        assert isinstance(fitted_reducer, Autoencoder)
+        torch.save(fitted_reducer.state_dict(), artifact_dir / "autoencoder.pt")
+
+    meta = {
+        "scaling": best_scaling,
+        "reduction": best_reduction,
+        "model": best_model,
+        "r2_test": best["r2_test"],
+        "rmse_test": best["rmse_test"],
+        "python": sys.version,
+        "sklearn": __import__("sklearn").__version__,
+        "torch": torch.__version__,
+        "numpy": np.__version__,
+        "feature_names": preprocessor.get_feature_names_out().tolist(),
+    }
+    (artifact_dir / "meta.json").write_text(json.dumps(meta, indent=2))
+
+    logger.info(f"  → {artifact_dir / 'pipeline.joblib'}")
+    if best_reduction == "autoencoder":
+        logger.info(f"  → {artifact_dir / 'autoencoder.pt'}")
 
 if __name__ == "__main__":
     main()

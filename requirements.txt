@@ -36,6 +36,7 @@ grpcio==1.85.1
 h5py==3.14.0
 identify==2.6.20
 idna==3.20
+iniconfig==2.3.1
 ipykernel==7.4.0
 ipython==9.18.1
 ipython_pygments_lexers==1.1.1
@@ -86,6 +87,7 @@ parso==0.8.7
 pillow==13.0.0
 platformdirs==4.14.5
 plotly==7.1.0
+pluggy==1.7.0
 pre_commit==4.7.0
 prometheus_client==0.26.0
 prompt_toolkit==3.0.53
@@ -95,6 +97,7 @@ pure_eval==0.2.4
 pycparser==3.12
 Pygments==2.21.0
 pyparsing==3.3.3
+pytest==9.2.0
 python-dateutil==4.0.0
 python-discovery==1.9.7
 python-json-logger==4.2.0
