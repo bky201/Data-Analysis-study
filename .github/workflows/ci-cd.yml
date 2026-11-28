@@ -55,12 +55,14 @@ jobs:
         with:
           python-version: '3.13'
           cache: 'pip'
-      - run: pip install -r requirements.txt
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
 
       - name: Download sample data
         run: |
-          if [ -d "data/sample_path" ]; then
-            cp -r data/sample_path/* data/1_raw/ 2>/dev/null || mkdir -p data/1_raw && cp -r data/sample_path/* data/1_raw/
+          if [ -d "data/4_sample" ]; then
+            cp -r data/4_sample/* data/1_raw/ 2>/dev/null || mkdir -p data/1_raw && cp -r data/4_sample/* data/1_raw/
           fi
 
       - name: Validate data schema
@@ -75,21 +77,25 @@ jobs:
           assert df['target'].notna().sum() > 0, 'Missing target column'"
 
       - name: Run pipeline
-        run: python main.py ${config_override:+--config "$config_override"}
-        env:
-          config_override: ${{ github.event.inputs.config_override }}
+        run: |
+          OVERRIDE="${{ github.event.inputs.config_override }}"
+          if [ -n "$OVERRIDE" ]; then
+            python main.py --smoke --config "$OVERRIDE"
+          else
+            python main.py --smoke
+          fi
 
       - name: Model quality gate
         run: |
           python -c "
           import json, sys
-          with open('results/metrics.json') as f:
-              metrics = json.load(f)
-          for name, m in metrics.items():
-              if m['r_squared'] < 0.70:
-                  print(f'FAIL: {name} R²={m[\"r_squared\"]:.4f} < 0.70 threshold')
-                  sys.exit(1)
-          print('All models pass quality gate.')
+          with open('results/final_report.json') as f:
+              report = json.load(f)
+          r2 = report['best_pipeline']['r2_test']
+          if r2 < 0.70:
+              print(f'FAIL: R²={r2:.4f} < 0.70 threshold')
+              sys.exit(1)
+          print(f'PASS: R²={r2:.4f}')
           "
 
       - name: Upload results

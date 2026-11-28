@@ -30,19 +30,24 @@ from src.sample_data import generate_sample_data
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
 
+import argparse
+parser = argparse.ArgumentParser()
+parser.add_argument("--smoke", action="store_true")
+parser.add_argument("--config", default="config/config.yaml")
+args = parser.parse_args()
 
-def load_config(path: str = "config/config.yaml") -> dict:
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+def load_config() -> dict:
+    return yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
 
 
 def main():
-    cfg = load_config()
 
     """
     Adding a --smoke flag
     Speed in CI
     --smoke flag reduces data size and method count
     """
+    cfg = load_config()
 
     if "--smoke" in sys.argv:
         cfg["imputation"]["n_imputations"] = 1

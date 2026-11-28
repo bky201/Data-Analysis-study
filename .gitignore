@@ -1,4 +1,7 @@
 data/
+!data/4_sample/
+data/4_sample/*
+!data/4_sample/*.csv
 
 results/
 
