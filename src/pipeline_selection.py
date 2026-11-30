@@ -110,6 +110,8 @@ def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
         std_r2 = np.std(fold_scores)
         mean_r2_train = np.mean(train_scores)
         r2_gap = mean_r2_train - mean_r2
+        cv_score =  mean_r2
+        cv_std   = std_r2
 
         results.append({
             "scaling": scale_m,
@@ -120,6 +122,8 @@ def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
             "mean_r2_train": mean_r2_train,
             "r2_gap": r2_gap,
             "diagnosis": diagnose_overfitting(mean_r2_train, mean_r2, 1, 1 + r2_gap),
+            "cv_score": cv_score,
+            "cv_std": cv_std,
             "fold_scores": fold_scores,
         })
 

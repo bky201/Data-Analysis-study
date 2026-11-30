@@ -4,6 +4,9 @@ data/4_sample/*
 !data/4_sample/*.csv
 
 results/
+!results/images/
+results/images/*
+!results/images/*.png
 
 .env
 .env.local

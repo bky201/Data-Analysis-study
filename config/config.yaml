@@ -44,7 +44,7 @@ models:
   mlp:
     hidden_layer_sizes: [128, 64]
     activation: relu
-    max_iter: 200
+    max_iter: 500
     learning_rate_init: 0.001
     random_state: 42
 

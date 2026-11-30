@@ -1,380 +1,460 @@
-# Data Analysis
+# ML Pipeline — Retail Sales Prediction
+
+End-to-end machine learning pipeline for retail sales forecasting. Compares multiple scaling/transform methods across several model families, with automated EDA, quality gates, and CI/CD.
+
+---
+
+## Project Structure
+```
+project/
+├── data/
+│ ├── 1_raw/ # Raw input data (never committed)
+│ │ └── .csv
+│ ├── 2_interim/ # Cleaned/intermediate data (never committed)
+│ │ └── interim_cleaned.csv
+│ └── 3_processed/ # Scaled feature matrices (never committed)
+│ ├── X_train_standard.npy
+│ ├── X_train_robust.npy
+│ ├── X_train_minmax.npy
+│ └── X_train_pca.npy
+├── results/
+│ ├── comparison_summary.csv # Model × method performance table
+│ ├── final_report.json # Full run metadata + metrics
+│ └── images/ # All notebook outputs
+│ ├── output_data_dictionary.csv
+│ ├── dtype_summary.csv
+│ ├── quality_report.md
+│ ├── missingness_heatmap.png
+│ ├── target_distribution.png
+│ ├── feature_distributions.png
+│ ├── feature_boxplots.png
+│ ├── correlation_matrix.png
+│ ├── scatter_matrix.png
+│ ├── raw_vs_scaled_.png
+│ ├── correlation_*.png
+│ ├── cross_method_comparison.png
+│ ├── model_comparison_bars.png
+│ ├── model_comparison_radar.png
+│ ├── statistical_tests.csv
+│ ├── learning_curves.png
+│ └── results_discussion.md
+├── notebooks/
+│ ├── 1_data_exploration.ipynb
+│ ├── 2_distribution_analysis.ipynb
+│ └── 3_results_discussion.ipynb
+├── src/ # Pipeline modules
+├── config/ # YAML/JSON config files
+├── tests/ # Unit tests
+├── main.py # Entry point
+├── requirements.txt
+├── .pre-commit-config.yaml
+├── .gitattributes
+├── .gitignore
+└── .github/workflows/ci-cd.yml
+```
 
-This project, includes the implementation of various data analysis methods and compare the result of each implementation for sales prediction and visualization. Data is analized using different approaches inorder to determine which approach works the best
-with our data analysis. The main scope is to identify which algorithms give the best result and which algorithms result in poor data prediction. Determining sales units forecasting using feature scaling and dimensionality reduction methods. Data can be affected by many factors that result in irrelevant and redundant data. This noisy or unreliable data can lead to the wrong prediction if it is not handled correctly. Thus the quality of data is the first and foremost stage in data analysis. To obtain exploitable data, the data must be preprocessed before applied to any machine learning algorithm. Preprocessing of data includes data cleaning, data normalization, data transformation, feature extraction, dimensionality reduction, etc. The result of data processing is the final required data for the training algorithm. The final result indicates that no best method can be implemented on all types of datasets. The best sequence for the data preprocessing algorithm depends on the kind of data and its distribution.
+---
 
-## Table of Contents
-* [Data Analysis](#data-analysis)
-* [Data Description](#data-description)
-* [Data Preprocessing](#data-preprocessing) 
-  * [Data analysis software tools](#data-analysis-software-tools)
-  * [Handling Missing Values using Multiple Imputation](#handling-missing-values-using-multiple-imputation)
-  * [Data Exploration and Visualization](#data-exploration-and-visualization) 
-* [Numerical Feature Scaling](#numerical-feature-scaling)
-  * [Min-Max Normalization](#min-max-normalization)
-  * [Z-Score Normalization](#z-score-normalization)
-  * [Robustscaler Normalization](#robustscaler-normalization) 
-* [Dimensionality reduction](#dimensionality-reduction)
-  * [Autoencoder](#autoencoder) 
-  * [Principal Component Analysis (PCA)](#principal-component-analysis-pca)
-  * [Truncated Singular Value Decomposition (SVD)](#truncated-singular-value-decomposition-svd)
-  * [Gaussian and Sparse Random Projection](#gaussian-and-sparse-random-projection) 
-* [Regression Models](#regression-models)
-  * [Extreme Gradient Boosting (XGBoost)](#extreme-gradient-boosting-xgboost)
-  * [Multilayer Perceptron (MLP)](#multilayer-perceptron-mlp)
-  * [Random Forest](#random-forest)
-* [Model Evaluation Metric](#model-evaluation-metric)
-  * [R-squared](#r-squared)
-  * [Root Mean Square Error (RMSE)](#root-mean-square-error-rmse)
-* [Data Cleaning](#data-cleaning)
-  * [Data Type Modification](#data-type-modification)
-* [Data Distribution and Exploration](#data-distribution-and-exploration)
-  * [Data Distribution with Min-Max Normalization](#data-distribution-with-min-max-normalization)
-  * [Data Distribution with Z-Score Normalization](#data-distribution-with-z-score-normalization)
-  * [Data Distribution with Robustscaler Normalization](#data-distribution-with-robustscaler-normalization)
-* [Correlation between features](#correlation-between-features)
-* [Feature Scaling and Dimensionality Reduction](#feature-scaling-and-dimensionality-reduction)
-  * [Feature Scaling followed by Autoencoder Dimensionality Reudction](#feature-scaling-followed-by-autoencoder-dimensionality-reudction)
-  * [Feature Scaling followed by Principal Component Analysis (PCA)](#feature-scaling-followed-by-principal-component-analysis-pca)
-  * [Feature Scaling followed by Truncated Singular Value Decomposition (Truncated SVD)](#feature-scaling-followed-by-truncated-singular-value-decomposition-truncated-svd)
-  * [Feature Scaling followed by Gaussian Random Projection](#feature-scaling-followed-by-gaussian-random-projection)
-  * [Feature Scaling followed by Sparse Random Projection](#feature-scaling-followed-by-sparse-random-projection)
-* [Results and Discussion](#results-and-discussion)
+## Quick Start
 
+### Prerequisites
 
+- Python ≥ 3.13
+- Git
+- [Jupyter](https://jupyter.org/) (for notebooks)
 
 
-## Data Description 
+### Setup
 
-The data used in this study is available online from the [kaggle](https://www.kaggle.com/datasets/dgluesen/sales-and-workload-data-from-retail-industry) website. The raw data contains generalized information about a real-world retail stores which is often used for actual analytical processing. Most industries’ data format is usually not
-suitable to be processed directly in machine learning models. As a result, such data must be preprocessed in such a way that the algorithm can easily understand and interpret the features of data. Another important aspect of data preprocessing is
-that it reduces the data by obtaining the most relevant features, thus making the learning algorithm to consume less memory and process faster.
+```bash
+# 1. Clone
+git clone https://github.com/bky201/Data-Analysis-study.git
+cd Data-Analysis-study
 
-#### Overview of the top 5 entries of the dataset 
+# 2. Create virtual environment
+python -m venv .venv
+source .venv/bin/activate        # Linux/macOS
+.venv\Scripts\activate           # Windows
 
-![fig-31](./result-images/fig-31.png)
+# 3. Install dependencies
+pip install -r requirements.txt
 
-## Data Preprocessing 
+# 4. Install pre-commit hooks
+pre-commit install
 
-#### Architecture of data preprocessing flow chart 
+# 5. Create data directories
+mkdir -p data/1_raw data/2_interim data/3_processed data/4_sample
+mkdir -p results/images
 
-<p align="center"><img src="./result-images/fig-32.png"
-        alt="flow chart"></p>
+# 6. Place raw CSV files in data/1_raw/
+```
 
-### Data analysis software tools 
+### Run the Pipeline
 
-Data analysis was completed using Python 3.6 in Jupyter notebook along with the following modules:
+```bash
+# Full pipeline (train + evaluate all methods)
+python main.py
 
-• Pandas for Data analysis and manipulation
+# Smoke test (quick validation, sample data only)
+python main.py --smoke
 
-• NumPy for Numerical computation
+# Use an alternate config
+python main.py --config config/config.yaml
+```
 
-• Matplotlib, Seaborn for Visualisation and plotting
+### Run Notebooks (in order)
 
-• Scikit-Learn, Keras for Machine learning
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/1_data_exploration.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/2_distribution_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/3_results_discussion.ipynb
+```
 
-### Handling Missing Values using Multiple Imputation 
+### Pipeline Stages
 
-Missing data can be handled in a variety of ways. Parameter estimation, single value imputation and multiple imputation (MI) techniques are the most common techniques used for handling missing values. MI is one of the best methods for handling missing values.
+| Stage | Input | Output | Description |
+| :--- | :--- | :--- | :--- |
+| 1. EDA | data/ 1_raw/ *.csv | results/ figures/* | Structure, missingness, leakage scan, quality report |
+| 2. Preprocessing | data/ 2_interim/ interim_cleaned.csv | data/ 3_processed/ X_train_{method}.npy | Apply scaling methods: standard, robust, minmax, PCA |
+| 3. Distribution Analysis | data/ 3_processed/ *.npy | results/ figures/ raw_vs_scaled_*.png | Raw vs. scaled comparison, correlation, KS tests |
+| 4. Model Training | data/ 3_processed/ *.npy | results/ final_report.json | Train models per method, compute metrics |
+| 5. Results & Discussion | results/ comparison_summary.csv | results/ figures/ results_discussion.md | Model comparison, statistical tests, recommendations |
 
-![algo-1](./result-images/algo-1.png)
 
-### Data Exploration and Visualization 
 
-When we are working on a data analysis project and want to get a quick first-hand impression of our data, we can achieve that in two key steps: Data Exploration and Data Visualization. Data Exploration is an essential part of Exploratory Data Analysis (EDA). Depending on the general information we observe at the data exploration step, we can decide what to do in the subsequent steps. Therefore, to select our machine learning model and summarize our findings, the assumptions we make at the exploration phase plays an essential role.
 
-Some of the primary and widely used charts are: 
 
- - Bar graph 
- - Line graph
- - Heatmap  
- - Histogram 
- - Scatter plot, and 
- - Box plot.
+### Visualization Gallery
+- Key figures from the EDA and results notebooks. Full-resolution images in results/images/.
 
-## Numerical Feature Scaling 
+#### Data Quality
 
-Feature scaling is a technique for narrowing the range of continuous variables to a defined interval, such as [0,1] or [1,-1]. It is a typical data transformation technique used in data preprocessing and one of the classification methods that require distance measurements such as PCA, KNN, and SVM models. Furthermore, feature scaling accelerates the NN backpropagation technique for classification problems.
+| `Missing-Value Heatmap` |
+![Missing-Value Heatmap](./results/images/missingness_heatmap.png)
+| Column-wise null proportions |
 
-### Min-Max Normalization 
 
-Min-Max scaling is a method for limiting the size of a feature to a specified range of [-1, 1] or [0, 1].
+| `Target Distribution` |
+![Target Distribution](./results/images/target_distribution.png)
+| Target: Sales units (regression, n_unique ≈ 5658) |
 
-### Z-Score Normalization 
 
-The Z-score is the most commonly used approach for converting all variables to a standard scale by subtracting the mean value and scale it with the standard deviation.
 
-### Robustscaler Normalization 
+| `Feature Distributions` |
+![Feature Distributions](./results/images/Histograms_feature_distributions.png)
+| Histograms with mean/median lines |
 
-This technique is the same as Min-max normalization, except it scales the data variables using interquartile values rather than min and max values.
 
-## Dimensionality reduction 
 
-Dimensionality reduction is a preprocessing stage in which high-dimensional data is converted into lower-dimensional data. Our analysis method utilizes five different algorithms: autoencoders, principal component analysis (PCA), Gaussian random projection, Sparse random projection, and Truncated Singular Value decomposition (Truncated SVD).
+| `Feature Boxplots (Outliers)` |
+![Feature Boxplots](./results/images/feature_boxplots.png)
+| IQR-based outlier detection per feature |
 
-### Autoencoder 
 
-![algo-2](./result-images/algo-2.png)
+#### Relationships & Leakage
 
-![algo-4](./result-images/algo-4.png)
+| `Correlation Matrix` |
+![Correlation Matrix](./results/images/correlation_matrix.png)
+| Pairwise feature correlations |
 
-#### Autoencoder architecture 
 
-![fig-33](./result-images/fig-33.png)
 
-### Principal Component Analysis (PCA) 
+| `Scatter Matrix (Top-5 vs Target)` |
+![Scatter Matrix](./results/images/scatter_matrix.png)
+| Top-5 features by |r| with target |
 
-![algo-3](./result-images/algo-3.png)
 
-### Truncated Singular Value Decomposition (SVD) 
 
-![algo-5](./result-images/algo-5.png)
+#### Scaling Comparison
+| `Raw vs. Scaled (Standard)` |
+![Raw vs. Scaled](./results/images/raw_vs_scaled_standard.png)
+| Distribution shift after z-score |
 
-#### Truncated Singular Values Decomposition 
 
-![fig-34](./result-images/fig-34.png)
+| `Cross-Method Comparison` |
+![Cross-Method](./results/images/cross_method_comparison.png)
+| Mean |value| per feature by method |
 
-### Gaussian and Sparse Random Projection 
 
-![algo-6](./result-images/algo-6.png)
+#### Model Performance
+| `Model Comparison (Bar)` |
+![Model Comparison bar](./results/images/model_comparison_bars.png)
+| Per-metric comparison across methods |
 
 
-## Regression Models 
-A regression problem is a technique that uses an independent variable to estimate the quantitative output of a dependent variable. The type of regression models used in this section is nonparametric regressions models such as eXtreme Gradient Boosting (XGBoost), Random Forest and deep neural networks (e.g., Multilayer Perceptrons (MLP)).
+| `Model Comparison (Radar)` |
+![Model Comparison Radar](./results/images/model_comparison_radar.png)
+| Multi-metric radar overlay |
 
-### Extreme Gradient Boosting (XGBoost) 
 
-The XGBoost method is a more advanced version of the gradient boosting technique. It is an advanced machine learning algorithm for classification and regression problems that uses an end-to-end tree boosting strategy.
+| `Learning Curves (Per-Fold)` |
+![Learning Curves](./results/images/learning_curves.png)
+| Per-fold stability by method` |
 
-### Multilayer Perceptron (MLP) 
 
-Multilayer perceptrons (MLPs) are deep feed-forward neural networks specifically developed for multi-class supervised learning tasks. MLP network is trained on a collection of input-output pairs to learn how to represent the relationships between those inputs and outputs.
+### Scaling Methods Compared
 
-### Random Forest 
+| Method | Description |
+| :--- | :--- |
+| standard | Z-score normalization (zero mean, unit variance) |
+| robust | Median/IQR scaling (resistant to outliers) |
+| minmax | Min-Max scaling to [0, 1] |
+| pca | Dimensionality reduction via PCA |
 
-It is a machine learning ensemble algorithm that may be used to create a classification or regression model. RF fits multiple trees by picking a random subset (bootstrap sample) of the predictors from the original data and provides a classification or regression prediction. Finally, the output is defined by the initial issue description, the mode of the classes for classification or the mean forecast for regression.
 
-## Model Evaluation Metric 
-### R-squared 
+### Models Compared
+| Model | Family |
+| :--- | :--- |
+| XGBoost | Gradient Boosting |
+| Random Forest | Ensemble (Bagging) |
+| MLP | feedforward artificial neural network |
 
-The coefficient of determination in statistics is the fraction of the variation in the dependent variable that can be predicted by the independent variable. In the best-case scenario, the modeled values precisely match the observed values, resulting in squared sum error of regression (Sr) = 0 and R-squared = 1. A baseline model, which always predicts the targets, will have R-squared = 0. A negative R2 indicates a predictions that are worse than the baseline.
 
-### Root Mean Square Error (RMSE)
+### Configuration
+Pipeline behavior is controlled via YAML config files in `config/`:
 
-The root-mean-square error (RMSE) is a commonly used metric for comparing values predicted by a model or estimator to values observed. The square root of the mean values of the square of all errors gives the root mean squared error (RMSE).
+```bash
+# config/config.yaml
+data:
+  raw_path: "data/1_raw/salesworkload.xlsx"
+  interim_path: "data/2_interim/"
+  processed_path: "data/3_processed/"
+  sample_path: "data/4_sample/"
+  target_column: "SalesUnits"
 
-## Data Cleaning 
+cleaning:
+  drop_columns: ['Customer']
+  min_unique_threshold: 2
+  max_missing_ratio: 0.5
 
-Most of the data collected from different warehouses are potentially not clean and contain incomplete data. The first step to take after uploading the data set is to clean the data because not cleaned data can lead to a range of problems, such as model miss prediction, errors in parameter estimation and wrong conclusions about the data analysis result.
+imputation:
+  n_imputations: 2
+  max_iter: 2
+  tol: 0.001
 
-### Data Type Modification 
+scaling:
+  methods: [minmax, standard, robust]
 
-The data type should indicate the correct format of the values in each column. For example, numeric columns can be assigned a strings or vice versa which is a wrong identification. Additionally, categorical data should convert to ’category’ data type, making the dataset smaller in memory and more uncomplicated to utilize in further analysis.
+dim_reduction:
+  methods: [pca, svd, Gaussian, Sparse, autoencoder]
+  n_components: 8
+  autoencoder:
+    hidden_dims: [64, 32]
+    epochs: 30
+    lr: 0.001
+    batch_size: 256
+    patience: 10
+    min_delta: 1.0e-4
+    val_fraction: 0.1
+    max_train_rows: 2000
 
-#### Data type before cleaning 
+models:
+  xgboost:
+    n_estimators: 100
+    max_depth: 6
+    learning_rate: 0.1
+    random_state: 42
+  random_forest:
+    n_estimators: 100
+    max_depth: 15
+    random_state: 42
+  mlp:
+    hidden_layer_sizes: [128, 64]
+    activation: relu
+    max_iter: 500
+    learning_rate_init: 0.001
+    random_state: 42
 
-![fig-41](./result-images/fig-41.png)
+evaluation:
+  test_size: 0.2
+  random_state: 42
+```
 
-#### Percentage of missing values 
+#### Pre-commit (local, per-commit)
+| Hook | Purpose |
+| :--- | :--- |
+| trailing-whitespace | Strip trailing spaces |
+| end-of-file-fixer | Ensure EOF newline |
+| check-yaml | Validate YAML syntax |
+| check-added-large-files | Block files > 500 KB |
+| detect-secrets | Scan for hardcoded secrets |
+| gitleaks | Git-history secret scan |
+| nbstripout | Strip notebook outputs (keep errors only) |
+| flake8 | Syntax errors (E9, F63, F7, F82) |
+| local-pytest-coverage | Run tests; block if coverage < 80% |
+
+
+### CI (GitHub Actions)
+| Job | Gate | Timeout |
+| :--- | :--- | :--- |
+| code-quality | flake8 syntax check | 5 min |
+| test | Unit tests + smoke + notebook execution + secret scan | 10 min |
+| train-and-evaluate | Full pipeline + R² ≥ 0.70 quality gate | 60 min |
+
+- Triggers: push to main/master/develop, pull requests, weekly cron (Mon 02:00 UTC), manual dispatch.
+
+### Data Quality
+The EDA notebook (1_data_exploration.ipynb) produces:
+
+- Data dictionary (output_data_dictionary.csv) — dtype, nulls, unique count, min/max/mean per column
+- Quality report (quality_report.md) — missingness patterns, duplicates, outliers, leakage scan, preprocessing plan
+- Visualizations — missingness heatmap, target distribution, feature histograms, boxplots, correlation matrix, scatter matrix
+
+
+### Outputs
+#### Model Comparison
+See `results/comparison_summary.csv`:
+
+| method | model | r2 | rmse | mae |
+| :--- | :--- | :--- | :--- | :--- |
+| standard | xgb | ... | ... | ... |
+| standard | lgb | ... | ... | ... |
+| robust | xgb | ... | ... | ... |
+| ... | ... | ... | ... | ... |
+
+
+### Quality Gates
+- Threshold: R² ≥ 0.70
+- Status: (populated from `results/final_report.json`)
 
-![fig-42](./result-images/fig-42.png)
-
-#### Nullity Matrix 
-
-The nullity matrix helps represent the data in dense layers with a sparkline at the right end that gives the general information of the data by removing rows with missing data out of the row.
-
-![fig-43](./result-images/fig-43.png)
-
-#### Heat map 
-
-Heatmap is a method of visualizing the correlation between missing values. If the value of correlation between two
-variables is 1, it means both variables contain missing values. If the value of correlation is 0, it means that a variable that exists or does not exist does not
-depend on each other.
-
-![fig-44](./result-images/fig-44.png)
-
-#### Dendrogram of missing data 
-
-It is a hierarchical representation between features. A dendrogram represents the data in hierarchical clustering. All the variables except the customer variable belong to one cluster. The similarity between variables increases if the total distance between the variable or the average distance along the y-axis is much smaller than zero. The dendrogram arranges similar features near each other in the tree.
-
-![fig-45](./result-images/fig-45.png)
-
-## Data Distribution and Exploration 
-
-#### Probability Density of a continuous variable distribution
-
-![fig-46](./result-images/fig-46.png)
-
-#### Bar graph for monthly sales distribution vs. country of sales
-
-![fig-47](./result-images/fig-47.png)
-
-#### Bar graph for monthly sales distribution vs. sales item
-
-![fig-48](./result-images/fig-48.png)
-
-#### Bar graph for monthly sales distribution vs. city of sales
-
-![fig-49](./result-images/fig-49.png)
-
-#### Scatter plot for HoursLease vs. HoursOwn
-
-![fig-410](./result-images/fig-410.png)
-
-#### Scatter pair plot of continuous variables
-
-![fig-411](./result-images/fig-411.png)
-
-#### Boxplots for sales Units vs. Department name
-
-![fig-412](./result-images/fig-412.png)
-
-#### Boxplots for Hours own vs. Department name 
-
-![fig-413](./result-images/fig-413.png)
-
-#### Boxplots for Hours Lease vs. Department name 
-
-![fig-414](./result-images/fig-414.png)
-
-#### Boxplots for Turnover vs. Department name 
-
-![fig-415](./result-images/fig-415.png)
-
-#### Boxplots for Area vs. Department name 
-
-![fig-416](./result-images/fig-416.png)
-
-### Data Distribution with Min-Max Normalization 
-
-#### Data distribution after minmax normalization 
-
-![fig-417](./result-images/fig-417.png)
-
-#### Scatter pair plot after minmax normalization 
-
-![fig-420](./result-images/fig-420.png)
-
-### Data Distribution with Z-Score Normalization 
-
-#### Data distribution after Z-Score Normalization 
-
-![fig-418](./result-images/fig-418.png)
-
-#### Scatter pair plot after Z-score Normalization 
-
-![fig-421](./result-images/fig-421.png)
-
-### Data Distribution with Robustscaler Normalization 
-
-#### Data distribution after Robustscaler Normalization
-
-![fig-419](./result-images/fig-419.png)
-
-#### Scatter pair plot after Robustscaler normalization 
-
-![fig-422](./result-images/fig-422.png)
-
-## Correlation between features 
-
-#### Heatmap of continuous variables 
-
-![fig-423](./result-images/fig-423.png)
-
-## Feature Scaling and Dimensionality Reduction 
-
-### Feature Scaling followed by Autoencoder Dimensionality Reudction 
-
-#### Scatter plot of Autoencoder with Normalization 
-
-![fig-424](./result-images/fig-424.png)
-
-#### Scatter plot of Auroencoder with Robustscaler Normalization 
-
-![fig-425](./result-images/fig-425.png)
-
-#### Scatter plot of Autoencoder with Standardization 
-
-![fig-426](./result-images/fig-426.png)
-
-### Feature Scaling followed by Principal Component Analysis (PCA) 
-
-#### Scater plot of PCA with Normalization 
-
-![fig-427](./result-images/fig-427.png)
-
-#### Scatter plot of PCA with RobustScaler 
-
-![fig-428](./result-images/fig-428.png)
-
-#### Scatter plot of PCA with Standardization 
-
-![fig-429](./result-images/fig-429.png)
-
-### Feature Scaling followed by Truncated Singular Value Decomposition (Truncated SVD) 
-
-#### Scatter plot of Truncated SVD after Normalization 
-
-![fig-430](./result-images/fig-430.png)
-
-#### Scatter plot of Truncated SVD with RobustScaler 
-
-![fig-431](./result-images/fig-431.png)
-
-#### Scatter plot of Truncated SVD with Standardization 
-
-![fig-432](./result-images/fig-432.png)
-
-### Feature Scaling followed by Gaussian Random Projection 
-
-#### Scater plot of Gaussian Random Projection with normalization 
-
-![fig-433](./result-images/fig-433.png)
-
-#### Scatter plot of Gaussian Random Projection with RobustScaler 
-
-![fig-434](./result-images/fig-434.png)
-
-#### Scatter plot of Gaussian Random Projection with Z-score normalization
-
-![fig-435](./result-images/fig-435.png)
-
-### Feature Scaling followed by Sparse Random Projection 
-
-#### Scatter plot of Sparse Random Projection with Normalization 
-
-![fig-436](./result-images/fig-436.png)
-
-#### Scatter plot of Sparse Random Projection with RobustScaler 
-
-![fig-437](./result-images/fig-437.png)
-
-#### Scatter plot of Sparse Random Projection with Standardization
-
-![fig-438](./result-images/fig-438.png)
-
-## Results and Discussion
- 
-#### R-squared value for minmax normalized data with different dimensionality reduction methods on three models
-
-![fig-51](./result-images/fig-51.png)
-
-#### R-squared value for Robustscaler normalized data with different dimensionality reduction methods on three models
-
-![fig-52](./result-images/fig-52.png)
-
-#### R-squared value for Z score standardized data with different dimensionality reduction methods on three models 
-
-![fig-53](./result-images/fig-53.png)
-
-#### RMSE value for minmax normalized data with different dimensionality reduction methods on three models 
-
-![fig-54](./result-images/fig-54.png)
-
-#### RMSE value for Robustscaler normalized data with different dimensionality reduction methods on three models 
-
-![fig-55](./result-images/fig-55.png)
-
-#### RMSE value for Z score standardized data with different dimensionality reduction methods on three models 
-
-![fig-56](./result-images/fig-56.png)
+### Statistical Tests
+See `results/statistical_tests.csv` for pairwise Wilcoxon signed-rank tests.
+
+### Data Quality Summary
+See `results/quality_report.md` for:
+
+- Missingness patterns & preprocessing plan
+- Duplicate analysis (composite key: StoreID + Dept_ID + MonthYear)
+- Outlier detection (IQR method)
+- Leakage scan results
+
+### Data Dictionary
+See `results/output_data_dictionary.csv`. Key columns:
+
+| column | dtype | n_unique | n_null | null_pct | sample | min | max | mean | std |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| MonthYear | str | 10 | 0 | 0.0 | 10.2016 | N/A | N/A | N/A | N/A |
+| Time index | float64 | 9 | 8 | 0.1 | 1.0 | 1.0 | 9.0 | 5.0 | 2.5822
+| Country | str | 11 | 8 | 0.1 | United Kingdom | N/A | N/A | N/A | N/A |
+| StoreID | float64 | 50 | 8 | 0.1 | 88253.0 | 12227.0 | 98422.0 | 61995.22 | 29924.5816 |
+| City | str | 50 | 8 | 0.1 | London (I) | N/A | N/A | N/A | N/A |
+| Dept_ID | float64 | 17 | 8 | 0.1 | 1.0 | 1.0 | 18.0 | 9.4706 | 5.3374 |
+| Dept. Name | str | 17 | 8 | 0.1 | Dry | N/A | N/A | N/A | N/A |
+| HoursOwn | object | 3505 | 8 | 0.1 | 3184.764 | N/A | N/A | N/A | N/A |
+| HoursLease | float64 | 223 | 8 | 0.1 | 0.0 | 0.0 | 3984.0 | 22.0361 | 133.2995 |
+| Sales units | float64 | 5658 | 8 | 0.1 | 398560.0 | 0.0 | 11242955.0 | 1076470.7144 | 1728113.2248 |
+| Turnover | float64 | 5904 | 8 | 0.1 | 1226244.0 | 0.0 | 42717390.0 | 3721392.9431 | 6003380.2925 |
+| Customer | float64 | 0 | 7658 | 100.0 | N/A |  |  |  |  |
+| Area (m2) | object | 2826 | 8 | 0.1 | 953.04 | N/A | N/A | N/A | N/A |
+| Opening hours | str | 3 | 8 | 0.1 | Type A | N/A | N/A | N/A | N/A |
+
+
+
+### results/final_report.json
+
+```bash
+{
+  "best_pipeline": {
+    "scaling": "robust",
+    "reduction": "pca",
+    "model": "xgboost",
+    "r2_test": 0.9971565326969678,
+    "rmse_test": 91880.55897413386,
+    "r2_ci": [
+      0.948423235846666,
+      0.9830923719267437
+    ],
+    "diagnosis": "GOOD_FIT"
+  },
+  "runner_up": {
+    "scaling": "minmax",
+    "reduction": "pca",
+    "model": "xgboost",
+    "r2_test": 0.9970519491961078,
+    "rmse_test": 93554.99740208568,
+    "diagnosis": "GOOD_FIT"
+  },
+  "statistical_test": {
+    "t_stat": 1.657791935904656,
+    "p_value": 0.11958864833719816,
+    "significant": "False",
+    "ci_95": [
+      -0.0005566448708519774,
+      0.004346424429035729
+    ]
+  }
+}
+```
+
+### results/figures/results_discussion.md
+Auto-generated discussion with:
+
+- Best/worst method identification
+- Statistical significance tests (Wilcoxon / bootstrap CI)
+- Actionable recommendations
+
+### Testing
+
+```bash
+# Run all tests
+pytest tests/ -m "not slow" --cov=src --cov-report=term-missing
+
+# Run only fast tests
+pytest tests/ -m "not slow"
+
+# Run a single test
+pytest tests/test_pipeline.py -v
+```
+
+### Environment Variables (Secrets)
+
+| Variable | Purpose | Set via |
+| :--- | :--- | :--- |
+| DB_HOST | Database host | GitHub Secrets / .env |
+| DB_PASSWORD | Database password | GitHub Secrets / .env |
+| S3_BUCKET | (reserved) | GitHub Secrets |
+
+- `⚠️ Never hardcode secrets in code or commit .env files.`
+
+### Contributing
+1. Fork and clone the repository
+2. Create a feature branch: git checkout -b feat/descriptive-name
+3. Make changes — pre-commit hooks run automatically on git commit
+4. Push and open a PR — CI runs all four jobs
+5. All checks must pass before merge
+
+### Branching Model
+| Branch | Purpose |
+| :--- | :--- |
+| `main` | Production / release |
+| `develop` | Integration |
+| `feat/*` | New features |
+| `fix/*` | Bug fixes |
+
+
+### Troubleshooting
+```
+| Issue | Fix |
+| check-added-large-files fails | Add file to .gitignore or use git lfs track |
+| nbstripout — "No valid notebook detected" | Remove empty/invalid .ipynb files |
+| CalledProcessError on commit | Run git add . before committing (absorbs auto-fixes) |
+| ModuleNotFoundError in CI | Add missing package to requirements.txt |
+| Pylance ExtensionArray warnings | Wrap with np.asarray(...) or .to_numpy() |
+| KeyError on column name | Verify exact column name: print(df.columns.tolist()) |
+```
+
+### Roadmap
+- [ ] Temporal validation (time-based train/test split instead of random)
+- [ ] Hyperparameter tuning (Optuna / Optuna-integrated CI)
+- [ ] Model registry integration (MLflow)
+- [ ] Automated retraining on data drift detection
+- [ ] API endpoint for predictions (FastAPI)
+- [ ] Feature store integration (Feast)
+- [ ] Multi-seed ensemble for final predictions
+
+### Acknowledgments
+- scikit-learn — preprocessing & model APIs
+- XGBoost / LightGBM — gradient boosting
+- seaborn — visualization
+- nbdime — notebook diffing
+- pre-commit — git hook framework
