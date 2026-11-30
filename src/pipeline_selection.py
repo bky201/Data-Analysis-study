@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import RepeatedKFold
 from sklearn.base import clone
+from sklearn.metrics import r2_score
 
 from src.scaling import build_preprocessor
 from src.dim_reduction import reduce, _fit_autoencoder
 from src.models import build_models
 from src.overfitting_diagonistic import diagnose_overfitting
-from sklearn.metrics import r2_score
 
 logger = logging.getLogger(__name__)
 
@@ -38,51 +38,73 @@ def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
     Automated pipeline selection via repeated k-fold CV.
     Tries all (scaling × reduction × model) combinations.
     Returns a DataFrame sorted by mean R².
+
+    Optimized: preprocessing + reduction are computed once per (scale, red)
+    pair and cached, so models are evaluated on pre-computed data.
     """
     cv = RepeatedKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=42)
     all_models = build_models(cfg)
-    results = []
 
     scale_methods = cfg["scaling"]["methods"]
     red_methods = cfg["dim_reduction"]["methods"]
     model_names = list(all_models.keys())
 
-    total = len(scale_methods) * len(red_methods) * len(model_names)
-    run_idx = 0
+    # ── Phase 1: Pre-compute reduced data per (scale, red) pair ──────────
+    reduced_cache: dict[tuple, list[tuple]] = {}
+    total_pairs = len(scale_methods) * len(red_methods)
+    pair_idx = 0
 
-    for scale_m, red_m, model_name in itertools.product(scale_methods, red_methods, model_names):
-        run_idx += 1
-        fold_scores = []
-        train_scores = []
+    for scale_m, red_m in itertools.product(scale_methods, red_methods):
+        pair_idx += 1
+        folds = []
+        cfg_local = {
+            **cfg,
+            "scaling": {**cfg["scaling"], "method": scale_m},
+            "dim_reduction": {**cfg["dim_reduction"], "method": red_m},
+        }
+        preprocessor = build_preprocessor(cfg_local, num_cols, cat_cols)
 
         for train_idx, val_idx in cv.split(X_train):
             X_tr, X_val = X_train[train_idx], X_train[val_idx]
             y_tr, y_val = y_train[train_idx], y_train[val_idx]
 
-            cfg_local = {**cfg, "scaling": {**cfg["scaling"], "method": scale_m}}
-            preprocessor = build_preprocessor(cfg_local, num_cols, cat_cols)
+            # Scale
             X_tr_df = pd.DataFrame(X_tr, columns=num_cols + cat_cols)
             X_val_df = pd.DataFrame(X_val, columns=num_cols + cat_cols)
             X_tr_s = np.asarray(preprocessor.fit_transform(X_tr_df))
             X_val_s = np.asarray(preprocessor.transform(X_val_df))
 
-            cfg_local["dim_reduction"] = {**cfg["dim_reduction"], "method": red_m}
+            # Reduce
             try:
-                X_tr_r, X_val_r, _, fitted_red_m = reduce(X_tr_s, X_val_s, cfg_local)
+                X_tr_r, X_val_r, _, _ = reduce(X_tr_s, X_val_s, cfg_local)
             except Exception as e:
-                logger.warning(f"  [skip] {scale_m}/{red_m}/{model_name}: {e}")
+                logger.warning(f"  [skip] {scale_m}/{red_m}: {e}")
                 break
+            folds.append((X_tr_r, X_val_r, y_tr, y_val))
 
+        reduced_cache[(scale_m, red_m)] = folds
+        logger.info(f"[precompute {pair_idx:2d}/{total_pairs}] "
+                    f"{scale_m:8s} | {red_m:12s} → {len(folds)} folds ready")
+
+    # ── Phase 2: Evaluate models on pre-computed data ────────────────────
+    results = []
+    total = len(scale_methods) * len(red_methods) * len(model_names)
+    run_idx = 0
+
+    for scale_m, red_m, model_name in itertools.product(scale_methods, red_methods, model_names):
+        run_idx += 1
+        folds = reduced_cache.get((scale_m, red_m), [])
+        if not folds:
+            continue
+
+        fold_scores = []
+        train_scores = []
+
+        for X_tr_r, X_val_r, y_tr, y_val in folds:
             model = clone(all_models[model_name])
             model.fit(X_tr_r, y_tr)
-            y_val_pred = model.predict(X_val_r)
-            y_tr_pred = model.predict(X_tr_r)
-
-            fold_scores.append(r2_score(y_val, y_val_pred))
-            train_scores.append(r2_score(y_tr, y_tr_pred))
-
-        if not fold_scores:
-            continue
+            fold_scores.append(r2_score(y_val, model.predict(X_val_r)))
+            train_scores.append(r2_score(y_tr, model.predict(X_tr_r)))
 
         mean_r2 = np.mean(fold_scores)
         std_r2 = np.std(fold_scores)

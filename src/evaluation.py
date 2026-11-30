@@ -2,13 +2,8 @@
 
 import numpy as np
 import pandas as pd
-import matplotlib
-matplotlib.use("Agg")
-import numpy as np
-
 from sklearn.base import clone
 
-import pandas as pd
 from src.models import build_models
 from src.overfitting_diagonistic import compute_overfitting_metrics
 from src.dim_reduction import reduce
@@ -37,7 +32,7 @@ def evaluate_final(X_train, X_test, y_train, y_test,
         X_te_s = np.asarray(preprocessor.transform(X_te_df))
 
         cfg_local["dim_reduction"] = {**cfg["dim_reduction"], "method": red_m}
-        X_tr_r, X_te_r, _, fitted_red_m = reduce(X_tr_s, X_te_s, cfg_local)
+        X_tr_r, X_te_r, _, _ = reduce(X_tr_s, X_te_s, cfg_local)
 
         model = clone(all_models[model_name])
         model.fit(X_tr_r, y_train)

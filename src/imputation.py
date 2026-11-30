@@ -1,25 +1,25 @@
 """Multiple Imputation implementations (MICE, KNN)."""
 
+import numpy as np
+import pandas as pd
+import yaml
+from pathlib import Path
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer
 from sklearn.preprocessing import OrdinalEncoder
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from pathlib import Path
-import yaml
-
-cfg = yaml.safe_load(Path("config/config.yaml").read_text())
-import numpy as np
-import pandas as pd
+from sklearn.exceptions import ConvergenceWarning
 from collections import Counter
 
-from sklearn.exceptions import ConvergenceWarning
+
 import warnings
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
+cfg = yaml.safe_load(Path("config/config.yaml").read_text())
 
 def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Path):
     """Apply cleaning rules defined in config."""
-    cat_cols = df.select_dtypes(include=["object", "category"]).columns.tolist()
+    cat_cols = df.select_dtypes(include=["object", "str", "category"]).columns.tolist()
     num_cols = df.select_dtypes(include=[np.number]).columns.tolist()
 
     enc_dict = {}
@@ -49,15 +49,13 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
 
     for i in range(n_samples):
         work = df.copy()
-        cat_mask = work[cat_cols].isna().values  # capture BEFORE imputation
+        cat_mask = work[cat_cols].isna().values
 
-        # ── Encode categoricals ──
         for col in cat_cols:
             work[col] = enc_dict[col].transform(
                 work[col].to_numpy().reshape(-1, 1)
             ).ravel()
 
-        # ── Categorical MICE ──
         if cat_cols:
             print("sample-", i)
             print("start", cat_cols)
@@ -72,7 +70,6 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
 
             work[cat_cols] += np.random.normal(0, 0.1, work[cat_cols].shape) * cat_mask
 
-            # Sanitize → valid int indices
             work_arr = work[cat_cols].values
             print("start-sanitize", cat_cols)
             for col in cat_cols:
@@ -84,7 +81,6 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
             work[cat_cols] = work_arr
             print("complete-sanitize", cat_cols)
 
-            # Inverse-transform back to categories
             print("start-inverse", cat_cols)
             for col in cat_cols:
                 ci = col_indices[col]
@@ -93,11 +89,10 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
                 ).ravel()
             print("complete-inverse", cat_cols)
 
-        # ── Numerical MICE ──
         if num_cols:
             print("sample-", i)
             print("start", num_cols)
-            num_mask = work[num_cols].isna().values  # capture BEFORE
+            num_mask = work[num_cols].isna().values
             imp_num = IterativeImputer(
                 estimator=RandomForestRegressor(n_estimators=100, random_state=42 + i),
                 max_iter=max_iter,
@@ -120,7 +115,6 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
         stacked = np.array([d[col].values for d in all_imputed], dtype=float)
         pooled[col] = stacked.mean(axis=0)
 
-    # ── Final summary ───────────────────────────────────────────
     print(f"[imputation] Shape after cleaning: {pooled.shape}")
     Path(impute_path).mkdir(parents=True, exist_ok=True)
     pooled.to_csv(Path(impute_path).joinpath("interim_imputed.csv"), index=False)

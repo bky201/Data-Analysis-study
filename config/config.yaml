@@ -19,7 +19,7 @@ scaling:
   methods: [minmax, standard, robust]
 
 dim_reduction:
-  methods: [pca, svd, Grandom, Srandom, autoencoder]
+  methods: [pca, svd, Gaussian, Sparse, autoencoder]
   n_components: 8
   autoencoder:
     hidden_dims: [64, 32]

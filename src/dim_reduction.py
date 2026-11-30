@@ -5,13 +5,11 @@ import copy
 import torch
 import torch.nn as nn
 from sklearn.decomposition import PCA, TruncatedSVD
-from sklearn.random_projection import GaussianRandomProjection
+from sklearn.random_projection import GaussianRandomProjection, SparseRandomProjection
+from sklearn.base import BaseEstimator, TransformerMixin
 
 
 # ─── Autoencoder ──────────────────────────────────────────────────────
-import torch
-import numpy as np
-from sklearn.base import BaseEstimator, TransformerMixin
 
 class Autoencoder(nn.Module):
     def __init__(self, input_dim, hidden_dims, bottleneck_dim):
@@ -157,7 +155,6 @@ def _fit_autoencoder(X_train: np.ndarray, config: dict):
     return X_train_enc, _encode_test, actual_epochs, model
 
 
-# ─── Public API ───────────────────────────────────────────────────────
 def reduce(X_train: np.ndarray, X_test: np.ndarray, config: dict):
     """
     Fit reducer on X_train, transform both.
@@ -186,11 +183,17 @@ def reduce(X_train: np.ndarray, X_test: np.ndarray, config: dict):
         X_test_red = reducer.transform(X_test)
         return X_train_red, X_test_red, method, reducer
 
-    elif method == "random":
+    elif method == "Gaussian":
         reducer = GaussianRandomProjection(n_components=k, random_state=42)
         X_train_red = reducer.fit_transform(X_train)
         X_test_red = reducer.transform(X_test)
         return X_train_red, X_test_red, method, reducer
+
+    elif method == "Sparse":
+            reducer = SparseRandomProjection(n_components=k, random_state=42)
+            X_train_red = reducer.fit_transform(X_train)
+            X_test_red = reducer.transform(X_test)
+            return X_train_red, X_test_red, method, reducer
 
     else:
         raise ValueError(f"Unknown dim_reduction method: {method}")

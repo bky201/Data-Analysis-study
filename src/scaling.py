@@ -13,7 +13,7 @@ from sklearn.model_selection import train_test_split
 def build_preprocessor(config: dict, num_cols: list[str], cat_cols: list[str]) -> ColumnTransformer:
     """Build a ColumnTransformer that scales numerics and one-hot encodes categoricals."""
     method = config["scaling"].get("method", "standard")
-    print("A", method)
+
     scalers = {"minmax": MinMaxScaler, "standard": StandardScaler, "robust": RobustScaler}
 
     if method not in scalers:
@@ -28,7 +28,7 @@ def build_preprocessor(config: dict, num_cols: list[str], cat_cols: list[str]) -
         transformers.append(
             ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), cat_cols)
         )
-    print("B", method)
+
     return ColumnTransformer(transformers=transformers, remainder="drop")
 
 
