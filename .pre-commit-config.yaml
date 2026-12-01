@@ -22,3 +22,10 @@ repos:
         args: ['--max-line-length=127', '--select=E9,F63,F7,F82']
         types: [python]
         name: Flake8 (Syntax Safeguard)
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+      # - id: actionlint-docker
+      # - id: actionlint-system
