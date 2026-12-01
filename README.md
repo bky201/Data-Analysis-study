@@ -129,67 +129,92 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/3_results_discussi
 
 #### Data Quality
 
-| `Missing-Value Heatmap` |
+#### 1. `Missing-Value Heatmap`
+
 ![Missing-Value Heatmap](./results/images/missingness_heatmap.png)
-| Column-wise null proportions |
+
+ fig-1. Column-wise null proportions
 
 
-| `Target Distribution` |
+
+#### 2. `Target Distribution`
+
 ![Target Distribution](./results/images/target_distribution.png)
-| Target: Sales units (regression, n_unique ≈ 5658) |
+
+fig-2. Target: Sales units (regression, n_unique ≈ 5658)
 
 
 
-| `Feature Distributions` |
+#### 3. `Feature Distributions`
+
 ![Feature Distributions](./results/images/Histograms_feature_distributions.png)
-| Histograms with mean/median lines |
+
+fig-3. Histograms with mean/median lines
 
 
 
-| `Feature Boxplots (Outliers)` |
+#### 4. `Feature Boxplots (Outliers)`
+
 ![Feature Boxplots](./results/images/feature_boxplots.png)
-| IQR-based outlier detection per feature |
+
+fig-4. IQR-based outlier detection per feature
 
 
 #### Relationships & Leakage
 
-| `Correlation Matrix` |
+ #### 1. `Correlation Matrix`
+
 ![Correlation Matrix](./results/images/correlation_matrix.png)
-| Pairwise feature correlations |
+
+fig-5. Pairwise feature correlations
 
 
 
-| `Scatter Matrix (Top-5 vs Target)` |
+#### 2. `Scatter Matrix (Top-5 vs Target)`
+
 ![Scatter Matrix](./results/images/scatter_matrix.png)
-| Top-5 features by |r| with target |
+
+fig-6. Top-5 features by |r| with target
 
 
 
 #### Scaling Comparison
-| `Raw vs. Scaled (Standard)` |
+
+#### 1. `Raw vs. Scaled (Standard)`
+
 ![Raw vs. Scaled](./results/images/raw_vs_scaled_standard.png)
-| Distribution shift after z-score |
+
+fig-7. Distribution shift after z-score
 
 
-| `Cross-Method Comparison` |
+#### 2. `Cross-Method Comparison`
+
 ![Cross-Method](./results/images/cross_method_comparison.png)
-| Mean |value| per feature by method |
+
+fig-8. Mean value per feature by method
 
 
 #### Model Performance
-| `Model Comparison (Bar)` |
+
+#### 1. `Model Comparison (Bar)`
+
 ![Model Comparison bar](./results/images/model_comparison_bars.png)
-| Per-metric comparison across methods |
+
+fig-9. Per-metric comparison across methods
 
 
-| `Model Comparison (Radar)` |
+#### 2. `Model Comparison (Radar)`
+
 ![Model Comparison Radar](./results/images/model_comparison_radar.png)
-| Multi-metric radar overlay |
+
+fig-10. Multi-metric radar overlay
 
 
-| `Learning Curves (Per-Fold)` |
+#### 3. `Learning Curves (Per-Fold)`
+
 ![Learning Curves](./results/images/learning_curves.png)
-| Per-fold stability by method` |
+
+fig-11. Per-fold stability by method`
 
 
 ### Scaling Methods Compared
