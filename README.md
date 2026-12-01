@@ -9,7 +9,7 @@ End-to-end machine learning pipeline for retail sales forecasting. Compares mult
 project/
 ├── data/
 │ ├── 1_raw/ # Raw input data (never committed)
-│ │ └── .csv
+│ │ └── .xlsx
 │ ├── 2_interim/ # Cleaned/intermediate data (never committed)
 │ │ └── interim_cleaned.csv
 │ └── 3_processed/ # Scaled feature matrices (never committed)
@@ -86,7 +86,7 @@ pre-commit install
 mkdir -p data/1_raw data/2_interim data/3_processed data/4_sample
 mkdir -p results/images
 
-# 6. Place raw CSV files in data/1_raw/
+# 6. Place raw .xlsx files in data/1_raw/
 ```
 
 ### Run the Pipeline

@@ -58,6 +58,7 @@ def clean_data(df: pd.DataFrame,raw_path: Path, out_path: Path, config: dict) ->
 
     print(f"[cleaning] Shape after cleaning: {df.shape}")
     saved_path = Path(out_path).joinpath("interim_cleaned.csv")
+    saved_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(saved_path, index=False)
     print(f"[cleaning] Saved to {saved_path.as_posix()}")
     return df
