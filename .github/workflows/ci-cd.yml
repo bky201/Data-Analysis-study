@@ -23,6 +23,7 @@ permissions:
   contents: read
 
 env:
+  PYTHONIOENCODING: utf-8
   DB_HOST: ${{ secrets.DB_HOST }}
   DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
 

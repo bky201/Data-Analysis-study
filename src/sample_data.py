@@ -23,4 +23,4 @@ def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
 
     Path(sample_path).mkdir(parents=True, exist_ok=True)
     df.to_csv(Path(sample_path).joinpath("sample_data.csv"), index=False)
-    print(f"[sample] Generated {n_rows} rows → {sample_path}")
+    print(f"[sample] Generated {n_rows} rows -> {sample_path}")
