@@ -1,9 +1,8 @@
-# src/sample_data.py — generates a tiny synthetic dataset for CI
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
+def generate_sample_data(n_rows=100, seed=42):
     """Create a small synthetic CSV that mimics the real schema."""
     rng = np.random.default_rng(seed)
     df = pd.DataFrame({
@@ -21,6 +20,4 @@ def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
     df.loc[rng.choice(n_rows, 10, replace=False), "SalesUnits"] = np.nan
     df.loc[rng.choice(n_rows, 5, replace=False), "Country"] = np.nan
 
-    Path(sample_path).mkdir(parents=True, exist_ok=True)
-    df.to_csv(Path(sample_path).joinpath("sample_data.csv"), index=False)
-    print(f"[sample] Generated {n_rows} rows -> {sample_path}")
+    return df

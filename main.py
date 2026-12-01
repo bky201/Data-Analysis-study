@@ -38,6 +38,12 @@ logger = logging.getLogger(__name__)
 def load_config(path: str = "config/config.yaml") -> dict:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
+def load_raw_data(raw_dir: str) -> pd.DataFrame:
+    """Load all CSV files from raw directory and concatenate."""
+    raw_path = Path(raw_dir)
+    df = pd.read_excel(raw_path, index_col=None, skiprows=1)
+    return df
+
 
 def main():
 
@@ -54,13 +60,10 @@ def main():
         cfg["scaling"]["methods"] = ["standard"]
         cfg["dim_reduction"]["methods"] = ["pca"]
 
-    df = generate_sample_data(Path(cfg["data"]["sample_path"]), 100, 42)
+        raw_df = generate_sample_data(100, 42)
 
-    import shutil
-    raw_path = Path(cfg["data"]["raw_path"])
-    raw_path.mkdir(parents=True, exist_ok=True)
-    for f in Path(cfg["data"]["sample_path"]).iterdir():
-        shutil.copy(f, raw_path / f.name)
+    else:
+        raw_df = load_raw_data(cfg["data"]["raw_path"])
 
     target_col = cfg["data"]["target_column"]
     results_dir = Path("results")
@@ -70,9 +73,10 @@ def main():
     logger.info("STAGE 1: Data Cleaning")
     logger.info("=" * 60)
     df = clean_data(
-        raw_path,
+        raw_df,
+        Path(cfg["data"]["raw_path"]),
         Path(cfg["data"]["interim_path"]),
-        config=cfg,
+        cfg,
     )
 
     logger.info("=" * 60)
