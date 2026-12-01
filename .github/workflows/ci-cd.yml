@@ -28,7 +28,7 @@ env:
 
 jobs:
   code-quality:
-    runs-on: ubuntu-latest
+    runs-on:  windows-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -36,16 +36,18 @@ jobs:
         with:
           python-version: '3.13.17'
           cache: 'pip'
-      - run: |
+      - shell: bash
+        run: |
           python -m pip install --upgrade pip
           pip install flake8
-      - run: |
+      - shell: bash
+        run: |
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
   train-and-evaluate:
     needs: [code-quality]
-    runs-on: ubuntu-latest
+    runs-on:  windows-latest
     timeout-minutes: 60
     env:
       PYTHONHASHSEED: '42'
@@ -55,17 +57,20 @@ jobs:
         with:
           python-version: '3.13.17'
           cache: 'pip'
-      - run: |
+      - shell: bash
+        run: |
           pip install torch==2.13.0+cpu --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
 
       - name: Download sample data
+        shell: bash
         run: |
           if [ -d "data/4_sample" ]; then
             cp -r data/4_sample/* data/1_raw/ 2>/dev/null || mkdir -p data/1_raw && cp -r data/4_sample/* data/1_raw/
           fi
 
       - name: Validate data schema
+        shell: bash
         run: |
           python -c "
           import pandas as pd
@@ -77,6 +82,7 @@ jobs:
           assert df['target'].notna().sum() > 0, 'Missing target column'"
 
       - name: Run pipeline
+        shell: bash
         run: |
           OVERRIDE="${{ github.event.inputs.config_override }}"
           if [ -n "$OVERRIDE" ]; then
@@ -86,6 +92,7 @@ jobs:
           fi
 
       - name: Model quality gate
+        shell: bash
         run: |
           python -c "
           import json, sys
