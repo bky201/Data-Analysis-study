@@ -1,12 +1,10 @@
-data/
+data/1_raw/
+data/2_interim/
+data/3_processed/
 !data/4_sample/
-data/4_sample/*
-!data/4_sample/*.csv
 
-results/
+results/*
 !results/images/
-results/images/*
-!results/images/*.png
 
 .env
 .env.local
