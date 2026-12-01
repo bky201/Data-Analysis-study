@@ -70,7 +70,7 @@ def main():
     logger.info("STAGE 1: Data Cleaning")
     logger.info("=" * 60)
     df = clean_data(
-        Path(cfg["data"]["raw_path"]),
+        raw_path,
         Path(cfg["data"]["interim_path"]),
         config=cfg,
     )
