@@ -34,14 +34,9 @@ import joblib, torch
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
 
-import argparse
-parser = argparse.ArgumentParser()
-parser.add_argument("--smoke", action="store_true")
-parser.add_argument("--config", default="config/config.yaml")
-args = parser.parse_args()
 
-def load_config() -> dict:
-    return yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+def load_config(path: str = "config/config.yaml") -> dict:
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
 def main():
