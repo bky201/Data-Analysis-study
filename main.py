@@ -54,7 +54,13 @@ def main():
         cfg["scaling"]["methods"] = ["standard"]
         cfg["dim_reduction"]["methods"] = ["pca"]
 
-        df = generate_sample_data(Path(cfg["data"]["sample_path"]), 100, 42)
+    df = generate_sample_data(Path(cfg["data"]["sample_path"]), 100, 42)
+
+    import shutil
+    raw_path = Path(cfg["data"]["raw_path"])
+    raw_path.mkdir(parents=True, exist_ok=True)
+    for f in Path(cfg["data"]["sample_path"]).iterdir():
+        shutil.copy2(f, raw_path / f.name)
 
     target_col = cfg["data"]["target_column"]
     results_dir = Path("results")
