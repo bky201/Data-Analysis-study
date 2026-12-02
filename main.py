@@ -76,7 +76,7 @@ def main():
         raw_df,
         Path(cfg["data"]["raw_path"]),
         Path(cfg["data"]["interim_path"]),
-        cfg,
+        config=cfg,
     )
 
     logger.info("=" * 60)
@@ -220,6 +220,7 @@ def main():
     best_model     = results_df.iloc[0]["model"]
 
     fitted_preprocessor = all_scaled[best_scaling][2]
+    print(fitted_preprocessor)
 
     cfg_local = {**cfg,
                 "scaling": {**cfg["scaling"], "method": best_scaling},

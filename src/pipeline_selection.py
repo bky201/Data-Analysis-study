@@ -103,6 +103,7 @@ def run_nested_cv(X_train: np.ndarray, y_train: np.ndarray,
         for X_tr_r, X_val_r, y_tr, y_val in folds:
             model = clone(all_models[model_name])
             model.fit(X_tr_r, y_tr)
+
             fold_scores.append(r2_score(y_val, model.predict(X_val_r)))
             train_scores.append(r2_score(y_tr, model.predict(X_tr_r)))
 

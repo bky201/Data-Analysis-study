@@ -10,8 +10,8 @@ cleaning:
   max_missing_ratio: 0.5
 
 imputation:
-  n_imputations: 2
-  max_iter: 2
+  n_imputations: 8
+  max_iter: 10
   tol: 0.001
 
 scaling:

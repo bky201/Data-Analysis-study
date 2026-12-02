@@ -3,7 +3,7 @@
 import pandas as pd
 from pathlib import Path
 
-def clean_data(df: pd.DataFrame,raw_path: Path, out_path: Path, config: dict) -> pd.DataFrame:
+def clean_data(df: pd.DataFrame, raw_path: Path, out_path: Path, config: dict) -> pd.DataFrame:
     """Apply cleaning rules defined in config."""
     clean_cfg = config["cleaning"]
 
