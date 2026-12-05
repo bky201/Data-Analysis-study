@@ -83,7 +83,7 @@ pip install -r requirements.txt
 pre-commit install
 
 # 5. Create data directories
-mkdir -p data/1_raw data/2_interim data/3_processed data/4_sample
+mkdir -p data/1_raw data/2_interim data/3_processed
 mkdir -p results/images
 
 # 6. Place raw .xlsx files in data/1_raw/
@@ -114,11 +114,11 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/3_results_discussi
 
 | Stage | Input | Output | Description |
 | :--- | :--- | :--- | :--- |
-| 1. EDA | data/ 1_raw/ *.csv | results/ figures/* | Structure, missingness, leakage scan, quality report |
+| 1. EDA | data/ 1_raw/ *.csv | results/ images/* | Structure, missingness, leakage scan, quality report |
 | 2. Preprocessing | data/ 2_interim/ interim_cleaned.csv | data/ 3_processed/ X_train_{method}.npy | Apply scaling methods: standard, robust, minmax, PCA |
-| 3. Distribution Analysis | data/ 3_processed/ *.npy | results/ figures/ raw_vs_scaled_*.png | Raw vs. scaled comparison, correlation, KS tests |
+| 3. Distribution Analysis | data/ 3_processed/ *.npy | results/ images/ raw_vs_scaled_*.png | Raw vs. scaled comparison, correlation, KS tests |
 | 4. Model Training | data/ 3_processed/ *.npy | results/ final_report.json | Train models per method, compute metrics |
-| 5. Results & Discussion | results/ comparison_summary.csv | results/ figures/ results_discussion.md | Model comparison, statistical tests, recommendations |
+| 5. Results & Discussion | results/ comparison_summary.csv | results/ images/ results_discussion.md | Model comparison, statistical tests, recommendations |
 
 
 
@@ -377,7 +377,7 @@ See `results/output_data_dictionary.csv`. Key columns:
 
 ### results/final_report.json
 
-```bash
+```sh
 {
   "best_pipeline": {
     "scaling": "robust",
@@ -411,7 +411,7 @@ See `results/output_data_dictionary.csv`. Key columns:
 }
 ```
 
-### results/figures/results_discussion.md
+### results/results_discussion.md
 Auto-generated discussion with:
 
 - Best/worst method identification
@@ -458,24 +458,26 @@ pytest tests/test_pipeline.py -v
 
 
 ### Troubleshooting
-```
 | Issue | Fix |
+| :--- | :--- |
 | check-added-large-files fails | Add file to .gitignore or use git lfs track |
 | nbstripout — "No valid notebook detected" | Remove empty/invalid .ipynb files |
 | CalledProcessError on commit | Run git add . before committing (absorbs auto-fixes) |
 | ModuleNotFoundError in CI | Add missing package to requirements.txt |
 | Pylance ExtensionArray warnings | Wrap with np.asarray(...) or .to_numpy() |
 | KeyError on column name | Verify exact column name: print(df.columns.tolist()) |
-```
+
 
 ### Roadmap
-- [ ] Temporal validation (time-based train/test split instead of random)
-- [ ] Hyperparameter tuning (Optuna / Optuna-integrated CI)
-- [ ] Model registry integration (MLflow)
-- [ ] Automated retraining on data drift detection
-- [ ] API endpoint for predictions (FastAPI)
-- [ ] Feature store integration (Feast)
-- [ ] Multi-seed ensemble for final predictions
+```
+[ ] Temporal validation (time-based train/test split instead of random)
+[ ] Hyperparameter tuning (Optuna / Optuna-integrated CI)
+[ ] Model registry integration (MLflow)
+[ ] Automated retraining on data drift detection
+[ ] API endpoint for predictions (FastAPI)
+[ ] Feature store integration (Feast)
+[ ] Multi-seed ensemble for final predictions
+```
 
 ### Acknowledgments
 - scikit-learn — preprocessing & model APIs
