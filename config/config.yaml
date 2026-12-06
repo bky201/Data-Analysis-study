@@ -2,6 +2,7 @@ data:
   raw_path: "data/1_raw/salesworkload.xlsx"
   interim_path: "data/2_interim/"
   processed_path: "data/3_processed/"
+  sample_path: "data/4_sample_data/"
   target_column: "SalesUnits"
 
 cleaning:

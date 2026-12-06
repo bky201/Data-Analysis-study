@@ -38,10 +38,22 @@ logger = logging.getLogger(__name__)
 def load_config(path: str = "config/config.yaml") -> dict:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
-def load_raw_data(raw_dir: str) -> pd.DataFrame:
-    """Load all CSV files from raw directory and concatenate."""
-    raw_path = Path(raw_dir)
-    df = pd.read_excel(raw_path, index_col=None, skiprows=1)
+def load_raw_data(raw_dir: str, max_rows=50) -> pd.DataFrame:
+    """
+    Finds the header row automatically and loads the Excel file,
+    dropping empty rows and columns.
+    """
+    file_path = Path(raw_dir)
+    preview = pd.read_excel(file_path, header=None, nrows=max_rows)
+
+    non_empty_mask = ~preview.isna().all(axis=1)
+
+    if not non_empty_mask.any():
+        raise ValueError("No non-empty rows found in the preview.")
+
+    header_row_index = preview[non_empty_mask].index[0]
+
+    df = pd.read_excel(file_path, header=header_row_index, index_col=None)
     return df
 
 
@@ -60,7 +72,7 @@ def main():
         cfg["scaling"]["methods"] = ["standard"]
         cfg["dim_reduction"]["methods"] = ["pca"]
 
-        raw_df = generate_sample_data(100, 42)
+        raw_df = generate_sample_data(cfg["data"]["sample_path"], 100, 42)
 
     else:
         raw_df = load_raw_data(cfg["data"]["raw_path"])
@@ -220,7 +232,7 @@ def main():
     best_model     = results_df.iloc[0]["model"]
 
     fitted_preprocessor = all_scaled[best_scaling][2]
-    print(fitted_preprocessor)
+    # print(fitted_preprocessor)
 
     cfg_local = {**cfg,
                 "scaling": {**cfg["scaling"], "method": best_scaling},

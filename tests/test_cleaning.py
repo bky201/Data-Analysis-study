@@ -30,10 +30,9 @@ class TestCleanData(unittest.TestCase):
     def _run(self, raw_df: pd.DataFrame, config: dict) -> pd.DataFrame:
         """Helper: patch read_excel, run clean_data, return result."""
         with tempfile.TemporaryDirectory() as tmpdir:
+            raw_path = Path(tmpdir)
             out_path = Path(tmpdir)
-            with patch("src.cleaning.pd.read_excel") as mock_read:
-                mock_read.return_value = raw_df.copy()
-                result = clean_data(Path("dummy.xlsx"), out_path, config)
+            result = clean_data(raw_df, raw_path, out_path, config)
             return result
 
     def test_numeric_coercion_mean_fill(self):
