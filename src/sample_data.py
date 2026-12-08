@@ -12,9 +12,14 @@ def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
         "City": rng.choice(["NYC", "London", "Berlin", "Paris"], n_rows),
         "DeptName": rng.choice(["Electronics", "Clothing", "Food"], n_rows),
         "OpeningHours": rng.choice(["Full", "Reduced", "Closed"], n_rows),
+        "TimeIndex": rng.uniform(50, 500, n_rows),
+        "StoreID": rng.uniform(50, 500, n_rows),
+        "DeptID": rng.uniform(50, 500, n_rows),
+        "HoursOwn": rng.uniform(50, 500, n_rows),
+        "HoursLease": rng.uniform(50, 500, n_rows),
+        "Turnover": rng.uniform(50, 500, n_rows),
+        "Area(m2)": rng.uniform(50, 500, n_rows),
         "SalesUnits": rng.poisson(50, n_rows).astype(float),
-        "Area_m2": rng.uniform(50, 500, n_rows),
-        "target": rng.normal(100, 20, n_rows),
     })
     # Inject some missing values
     df.loc[rng.choice(n_rows, 10, replace=False), "SalesUnits"] = np.nan

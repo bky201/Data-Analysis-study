@@ -13,11 +13,13 @@ project/
 │ ├── 2_interim/ # Cleaned/intermediate data (never committed)
 │ │ └── interim_cleaned.csv
 │ └── 3_processed/ # Scaled feature matrices (never committed)
+│ └── 4_sample_data/ # sample_data.csv (committed)
 │ ├── X_train_standard.npy
 │ ├── X_train_robust.npy
 │ ├── X_train_minmax.npy
 │ └── X_train_pca.npy
 ├── results/
+│ └── best_pipeline/ # Serialize Best Pipeline
 │ ├── comparison_summary.csv # Model × method performance table
 │ ├── final_report.json # Full run metadata + metrics
 │ └── images/ # All notebook outputs

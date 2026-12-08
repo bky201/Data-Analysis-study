@@ -3,6 +3,11 @@ main.py — End-to-end orchestration.
 
 Pipeline: Clean → Impute → Scale → Select (Nested CV) → Evaluate → Statistics
 """
+
+import os
+os.environ["KERAS_BACKEND"] = "tensorflow"
+import keras
+
 import sys
 import yaml
 import json
