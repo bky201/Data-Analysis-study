@@ -20,25 +20,27 @@ project/
 │ └── X_train_pca.npy
 ├── results/
 │ └── best_pipeline/ # Serialize Best Pipeline
+│ │  ├── meta.json
+│ │  ├── pipeline.joblib
+│ └── images/ # All notebook outputs
+│ │  ├── missingness_heatmap.png
+│ │  ├── target_distribution.png
+│ │  ├── feature_distributions.png
+│ │  ├── feature_boxplots.png
+│ │  ├── correlation_matrix.png
+│ │  ├── scatter_matrix.png
+│ │  ├── raw_vs_scaled_.png
+│ │  ├── correlation_*.png
+│ │  ├── cross_method_comparison.png
+│ │  ├── model_comparison_bars.png
+│ │  ├── model_comparison_radar.png
+│ │  ├── learning_curves.png
 │ ├── comparison_summary.csv # Model × method performance table
 │ ├── final_report.json # Full run metadata + metrics
-│ └── images/ # All notebook outputs
 │ ├── output_data_dictionary.csv
 │ ├── dtype_summary.csv
 │ ├── quality_report.md
-│ ├── missingness_heatmap.png
-│ ├── target_distribution.png
-│ ├── feature_distributions.png
-│ ├── feature_boxplots.png
-│ ├── correlation_matrix.png
-│ ├── scatter_matrix.png
-│ ├── raw_vs_scaled_.png
-│ ├── correlation_*.png
-│ ├── cross_method_comparison.png
-│ ├── model_comparison_bars.png
-│ ├── model_comparison_radar.png
 │ ├── statistical_tests.csv
-│ ├── learning_curves.png
 │ └── results_discussion.md
 ├── notebooks/
 │ ├── 1_data_exploration.ipynb
