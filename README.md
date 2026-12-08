@@ -50,6 +50,7 @@ project/
 ├── config/ # YAML/JSON config files
 ├── tests/ # Unit tests
 ├── main.py # Entry point
+├── predict.py
 ├── requirements.txt
 ├── .pre-commit-config.yaml
 ├── .gitattributes
