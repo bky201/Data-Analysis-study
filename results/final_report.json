@@ -1,0 +1,31 @@
+{
+  "best_pipeline": {
+    "scaling": "robust",
+    "reduction": "pca",
+    "model": "xgboost",
+    "r2_test": 0.9973347092687495,
+    "rmse_test": 88956.83730034229,
+    "r2_ci": [
+      0.9488112500853648,
+      0.9833616807924006
+    ],
+    "diagnosis": "GOOD_FIT"
+  },
+  "runner_up": {
+    "scaling": "minmax",
+    "reduction": "pca",
+    "model": "xgboost",
+    "r2_test": 0.9968692208065396,
+    "rmse_test": 96412.48102891778,
+    "diagnosis": "GOOD_FIT"
+  },
+  "statistical_test": {
+    "t_stat": 1.3809647153334816,
+    "p_value": 0.18893710110840004,
+    "significant": "False",
+    "ci_95": [
+      -0.0008843587261480315,
+      0.0040821410375828475
+    ]
+  }
+}

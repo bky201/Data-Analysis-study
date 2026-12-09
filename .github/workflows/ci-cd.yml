@@ -73,7 +73,8 @@ jobs:
         run: |
           shopt -s nullglob
           for nb in notebooks/*.ipynb; do
-            jupyter nbconvert --to notebook --execute --inplace "$nb"
+            jupyter nbconvert --to notebook --execute --inplace "$nb" \
+              --ExecutePreprocessor.cwd="$(pwd)"
           done
 
       - name: Verify no secrets in outputs
