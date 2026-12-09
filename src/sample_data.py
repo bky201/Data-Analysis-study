@@ -6,19 +6,18 @@ def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
     """Create a small synthetic CSV that mimics the real schema."""
     rng = np.random.default_rng(seed)
     df = pd.DataFrame({
-        "TimeIndex": pd.date_range("2020-01-01", periods=n_rows, freq="D"),
+        "Time index": pd.date_range("2020-01-01", periods=n_rows, freq="D").astype(float),
         "MonthYear": pd.date_range("2020-01-01", periods=n_rows, freq="D").to_period("M"),
         "Country": rng.choice(["US", "UK", "DE", "FR"], n_rows),
         "City": rng.choice(["NYC", "London", "Berlin", "Paris"], n_rows),
-        "DeptName": rng.choice(["Electronics", "Clothing", "Food"], n_rows),
-        "OpeningHours": rng.choice(["Full", "Reduced", "Closed"], n_rows),
-        "TimeIndex": rng.uniform(50, 500, n_rows),
+        "Dept. Name": rng.choice(["Electronics", "Clothing", "Food"], n_rows),
+        "Opening hours": rng.choice(["Full", "Reduced", "Closed"], n_rows),
         "StoreID": rng.uniform(50, 500, n_rows),
-        "DeptID": rng.uniform(50, 500, n_rows),
-        "HoursOwn": rng.uniform(50, 500, n_rows),
+        "Dept_ID": rng.uniform(50, 500, n_rows),
+        "HoursOwn": rng.uniform(50, 500, n_rows).astype(float),
         "HoursLease": rng.uniform(50, 500, n_rows),
         "Turnover": rng.uniform(50, 500, n_rows),
-        "Area(m2)": rng.uniform(50, 500, n_rows),
+        "Area (m2)": rng.uniform(50, 500, n_rows),
         "Sales units": rng.poisson(50, n_rows).astype(float),
     })
     # Inject some missing values
