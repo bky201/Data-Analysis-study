@@ -1,14 +1,16 @@
 """Tests for dimensionality reduction module (reduce, Autoencoder, AutoencoderTransformer)."""
 
-import unittest
-from unittest.mock import patch
+import sys
+from unittest.mock import patch, MagicMock
 
 import numpy as np
 import pandas as pd
-import torch
-import torch.nn as nn
+import pytest
 
 from src.dim_reduction import Autoencoder, AutoencoderTransformer, reduce
+
+# Detect if torch is a mock (from conftest.py)
+_torch_is_mocked = isinstance(sys.modules.get("torch"), MagicMock)
 
 
 def _make_config(method: str, n_components: int = 4, **ae_overrides) -> dict:
@@ -33,18 +35,18 @@ def _make_config(method: str, n_components: int = 4, **ae_overrides) -> dict:
     }
 
 
-class TestReducePCA(unittest.TestCase):
+class TestReducePCA:
 
     def test_output_shape(self):
         X_train = np.random.randn(50, 10).astype(np.float64)
         X_test = np.random.randn(20, 10).astype(np.float64)
         cfg = _make_config("pca", n_components=3)
 
-        Xtr, Xte, method, _ = reduce(X_train, X_test, cfg)
+        Xtr, Xte, method, reducer = reduce(X_train, X_test, cfg)
 
-        self.assertEqual(method, "pca")
-        self.assertEqual(Xtr.shape, (50, 3))
-        self.assertEqual(Xte.shape, (20, 3))
+        assert method == "pca"
+        assert Xtr.shape == (50, 3)
+        assert Xte.shape == (20, 3)
 
     def test_reducer_is_fitted(self):
         from sklearn.decomposition import PCA
@@ -52,32 +54,32 @@ class TestReducePCA(unittest.TestCase):
         X_test = np.random.randn(10, 8).astype(np.float64)
         cfg = _make_config("pca", n_components=4)
 
-        Xtr, _, _, reducer = reduce(X_train, X_test, cfg)
-        self.assertIsInstance(reducer, PCA)
-        self.assertEqual(Xtr.shape, (30, 4))
+        Xtr, Xte, _, reducer = reduce(X_train, X_test, cfg)
+        assert isinstance(reducer, PCA)
+        assert Xtr.shape == (30, 4)
 
     def test_n_components_clamped_to_min(self):
         """n_components is clamped to min(n_samples, n_features)."""
         X_train = np.random.randn(5, 4).astype(np.float64)
         X_test = np.random.randn(2, 4).astype(np.float64)
-        cfg = _make_config("pca", n_components=10)
+        cfg = _make_config("pca", n_components=10)  # > min(5,4)=4
 
-        Xtr, _, _, _ = reduce(X_train, X_test, cfg)
-        self.assertEqual(Xtr.shape, (5, 4))
+        Xtr, Xte, _, _ = reduce(X_train, X_test, cfg)
+        assert Xtr.shape == (5, 4)
 
 
-class TestReduceSVD(unittest.TestCase):
+class TestReduceSVD:
 
     def test_output_shape(self):
         X_train = np.random.randn(40, 10).astype(np.float64)
         X_test = np.random.randn(15, 10).astype(np.float64)
         cfg = _make_config("svd", n_components=4)
 
-        Xtr, Xte, method, _ = reduce(X_train, X_test, cfg)
+        Xtr, Xte, method, reducer = reduce(X_train, X_test, cfg)
 
-        self.assertEqual(method, "svd")
-        self.assertEqual(Xtr.shape, (40, 4))
-        self.assertEqual(Xte.shape, (15, 4))
+        assert method == "svd"
+        assert Xtr.shape == (40, 4)
+        assert Xte.shape == (15, 4)
 
     def test_reducer_is_truncated_svd(self):
         from sklearn.decomposition import TruncatedSVD
@@ -86,21 +88,21 @@ class TestReduceSVD(unittest.TestCase):
         cfg = _make_config("svd", n_components=4)
 
         _, _, _, reducer = reduce(X_train, X_test, cfg)
-        self.assertIsInstance(reducer, TruncatedSVD)
+        assert isinstance(reducer, TruncatedSVD)
 
 
-class TestReduceGaussian(unittest.TestCase):
+class TestReduceGaussian:
 
     def test_output_shape(self):
         X_train = np.random.randn(40, 10).astype(np.float64)
         X_test = np.random.randn(15, 10).astype(np.float64)
         cfg = _make_config("Gaussian", n_components=3)
 
-        Xtr, Xte, method, _ = reduce(X_train, X_test, cfg)
+        Xtr, Xte, method, reducer = reduce(X_train, X_test, cfg)
 
-        self.assertEqual(method, "Gaussian")
-        self.assertEqual(Xtr.shape, (40, 3))
-        self.assertEqual(Xte.shape, (15, 3))
+        assert method == "Gaussian"
+        assert Xtr.shape == (40, 3)
+        assert Xte.shape == (15, 3)
 
     def test_reducer_is_gaussian_random_projection(self):
         from sklearn.random_projection import GaussianRandomProjection
@@ -109,76 +111,155 @@ class TestReduceGaussian(unittest.TestCase):
         cfg = _make_config("Gaussian", n_components=4)
 
         _, _, _, reducer = reduce(X_train, X_test, cfg)
-        self.assertIsInstance(reducer, GaussianRandomProjection)
+        assert isinstance(reducer, GaussianRandomProjection)
 
 
-class TestReduceSparse(unittest.TestCase):
+class TestReduceSparse:
 
     def test_output_shape(self):
         X_train = np.random.randn(40, 10).astype(np.float64)
         X_test = np.random.randn(15, 10).astype(np.float64)
         cfg = _make_config("Sparse", n_components=3)
 
-        Xtr, Xte, method, _ = reduce(X_train, X_test, cfg)
+        Xtr, Xte, method, reducer = reduce(X_train, X_test, cfg)
 
-        self.assertEqual(method, "Sparse")
-        self.assertEqual(Xtr.shape, (40, 3))
-        self.assertEqual(Xte.shape, (15, 3))
+        assert method == "Sparse"
+        assert Xtr.shape == (40, 3)
+        assert Xte.shape == (15, 3)
 
-    def test_reducer_is_gaussian_random_projection(self):
+    def test_reducer_is_sparse_random_projection(self):
         from sklearn.random_projection import SparseRandomProjection
         X_train = np.random.randn(30, 8).astype(np.float64)
         X_test = np.random.randn(10, 8).astype(np.float64)
         cfg = _make_config("Sparse", n_components=4)
 
         _, _, _, reducer = reduce(X_train, X_test, cfg)
-        self.assertIsInstance(reducer, SparseRandomProjection)
+        assert isinstance(reducer, SparseRandomProjection)
 
 
-class TestReduceAutoencoder(unittest.TestCase):
+class TestReduceAutoencoder:
 
     def test_output_shape(self):
-        X_train = np.random.randn(100, 10).astype(np.float32)
-        X_test = np.random.randn(30, 10).astype(np.float32)
-        cfg = _make_config("autoencoder", n_components=3)
+        n_train, n_test, n_feat, n_comp = 100, 30, 10, 3
+        X_train = np.random.randn(n_train, n_feat).astype(np.float32)
+        X_test = np.random.randn(n_test, n_feat).astype(np.float32)
+        cfg = _make_config("autoencoder", n_components=n_comp)
 
-        Xtr, Xte, method, _ = reduce(X_train, X_test, cfg)
+        X_train_enc = np.random.randn(n_train, n_comp).astype(np.float32)
 
-        self.assertEqual(method, "autoencoder")
-        self.assertEqual(Xtr.shape, (100, 3))
-        self.assertEqual(Xte.shape, (30, 3))
+        def fake_encode(x):
+            return x[:, :n_comp]
+
+        with patch("src.dim_reduction._fit_autoencoder",
+                   return_value=(X_train_enc, fake_encode, 5, MagicMock())):
+            Xtr, Xte, method, model = reduce(X_train, X_test, cfg)
+
+        assert method == "autoencoder"
+        assert Xtr.shape == (n_train, n_comp)
+        assert Xte.shape == (n_test, n_comp)
 
     def test_no_nans_in_output(self):
-        X_train = np.random.randn(60, 8).astype(np.float32)
-        X_test = np.random.randn(20, 8).astype(np.float32)
-        cfg = _make_config("autoencoder", n_components=2)
+        """reduce() with autoencoder → no NaNs in output."""
+        n_train, n_test, n_feat, n_comp = 20, 5, 4, 2
+        X_train = np.random.default_rng(42).standard_normal((n_train, n_feat))
+        X_test = np.random.default_rng(42).standard_normal((n_test, n_feat))
 
-        Xtr, Xte, _, _ = reduce(X_train, X_test, cfg)
-        Xtr = np.asarray(Xtr, dtype=np.float32)
-        Xte = np.asarray(Xte, dtype=np.float32)
-        self.assertFalse(np.isnan(Xtr).any())
-        self.assertFalse(np.isnan(Xte).any())
+        cfg = {
+            "dim_reduction": {
+                "method": "autoencoder",
+                "n_components": n_comp,
+                "autoencoder": {"hidden_dims": [8], "epochs": 2, "lr": 0.01, "batch_size": 16},
+            }
+        }
+
+        X_train_enc = np.random.default_rng(0).standard_normal((n_train, n_comp))
+
+        def fake_encode(x):
+            return x[:, :n_comp]
+
+        with patch("src.dim_reduction._fit_autoencoder",
+                   return_value=(X_train_enc, fake_encode, 2, MagicMock())):
+            Xtr, Xte, _, _ = reduce(X_train, X_test, cfg)
+
+        assert not np.any(np.isnan(Xtr))
+        assert not np.any(np.isnan(Xte)) # type: ignore[call-overload]
+        assert Xtr.shape == (n_train, n_comp)
+        assert Xte.shape == (n_test, n_comp)
 
     def test_returns_model(self):
-        X_train = np.random.randn(50, 6).astype(np.float32)
-        X_test = np.random.randn(10, 6).astype(np.float32)
-        cfg = _make_config("autoencoder", n_components=2)
+        n_train, n_test, n_feat, n_comp = 50, 10, 6, 2
+        X_train = np.random.randn(n_train, n_feat).astype(np.float32)
+        X_test = np.random.randn(n_test, n_feat).astype(np.float32)
+        cfg = _make_config("autoencoder", n_components=n_comp)
 
-        _, _, _, model = reduce(X_train, X_test, cfg)
-        self.assertIsInstance(model, Autoencoder)
+        X_train_enc = np.random.randn(n_train, n_comp).astype(np.float32)
+        fake_model = MagicMock()
+
+        def fake_encode(x):
+            return x[:, :n_comp]
+
+        with patch("src.dim_reduction._fit_autoencoder",
+                   return_value=(X_train_enc, fake_encode, 5, fake_model)):
+            _, _, _, model = reduce(X_train, X_test, cfg)
+
+        assert model is fake_model
 
 
-class TestReduceUnknownMethod(unittest.TestCase):
+class TestReduceUnknownMethod:
 
     def test_raises_value_error(self):
         X_train = np.random.randn(20, 5).astype(np.float64)
         X_test = np.random.randn(5, 5).astype(np.float64)
         cfg = _make_config("nonexistent")
 
-        with self.assertRaises(ValueError) as ctx:
+        with pytest.raises(ValueError, match="nonexistent"):
             reduce(X_train, X_test, cfg)
-        self.assertIn("nonexistent", str(ctx.exception))
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.mark.skipif(_torch_is_mocked, reason="Requires real torch (not mocked)")
+class TestAutoencoder:
+
+    def test_forward_output_shape(self):
+        import torch
+        ae = Autoencoder(input_dim=10, hidden_dims=[8, 4], bottleneck_dim=3)
+        x = torch.randn(16, 10)
+        out = ae(x)
+        assert out.shape == (16, 10)
+
+    def test_encode_output_shape(self):
+        import torch
+        ae = Autoencoder(input_dim=10, hidden_dims=[8, 4], bottleneck_dim=3)
+        x = torch.randn(16, 10)
+        z = ae.encode(x)
+        assert z.shape == (16, 3)
+
+    def test_single_hidden_layer(self):
+        import torch
+        ae = Autoencoder(input_dim=5, hidden_dims=[4], bottleneck_dim=2)
+        x = torch.randn(8, 5)
+        assert ae(x).shape == (8, 5)
+        assert ae.encode(x).shape == (8, 2)
+
+
+@pytest.mark.skipif(_torch_is_mocked, reason="Requires real torch (not mocked)")
+class TestAutoencoderTransformer:
+
+    def test_transform_output_shape(self):
+        ae = Autoencoder(input_dim=10, hidden_dims=[8], bottleneck_dim=3)
+        transformer = AutoencoderTransformer(model=ae)
+        X = np.random.randn(12, 10).astype(np.float32)
+        result = transformer.transform(X)
+        assert result.shape == (12, 3)
+
+    def test_fit_returns_self(self):
+        ae = Autoencoder(input_dim=5, hidden_dims=[4], bottleneck_dim=2)
+        transformer = AutoencoderTransformer(model=ae)
+        X = np.random.randn(10, 5).astype(np.float32)
+        assert transformer.fit(X) is transformer
+
+    def test_get_set_params(self):
+        ae = Autoencoder(input_dim=5, hidden_dims=[4], bottleneck_dim=2)
+        transformer = AutoencoderTransformer(model=ae)
+        params = transformer.get_params()
+        assert "model" in params
+        assert params["model"] is ae

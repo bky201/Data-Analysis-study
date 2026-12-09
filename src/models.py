@@ -5,8 +5,9 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.neural_network import MLPRegressor
 import xgboost as xgb
 from sklearn.base import BaseEstimator
+from typing import Any
 
-def build_models(config: dict) -> dict[str, BaseEstimator]:
+def build_models(config: dict) -> dict[str, Any]:
     """Instantiate all models from config."""
     models_cfg = config["models"]
     models = {}

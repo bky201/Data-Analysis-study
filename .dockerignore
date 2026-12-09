@@ -1,0 +1,30 @@
+# Python build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local data (raw, interim, processed, sample)
+data/
+
+# Serialized artifacts — mounted as a volume at runtime, not baked into image
+results/
+
+# Git
+.git
+.github
+.gitignore
+
+# Environment & IDE
+.env
+venv/
+env/
+.vscode/
+.idea/
+*.log
+
+# Docker itself
+Dockerfile
+.dockerignore

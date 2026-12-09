@@ -70,13 +70,13 @@ def impute_data(df: pd.DataFrame, n_samples: int, max_iter: int, impute_path: Pa
 
             work[cat_cols] += np.random.normal(0, 0.1, work[cat_cols].shape) * cat_mask
 
-            work_arr = work[cat_cols].values
+            work_arr = work[cat_cols].values.copy()
             print("start-sanitize", cat_cols)
             for col in cat_cols:
                 ci = col_indices[col]
                 n_cats = len(enc_dict[col].categories_[0])
                 vals = work_arr[:, ci]
-                vals[vals < 0] = 0
+                vals = np.clip(vals, 0, None)
                 work_arr[:, ci] = np.clip(np.round(vals).astype(int), 0, n_cats - 1)
             work[cat_cols] = work_arr
             print("complete-sanitize", cat_cols)
