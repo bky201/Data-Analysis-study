@@ -1,10 +1,11 @@
 data/1_raw/
 data/2_interim/*
 data/3_processed/
-!data/4_sample/
+!data/4_sample_data/
 
-results/*
-!results/images/
+results/best_pipeline/
+# results/images/
+# results/comparison_summary.csv
 
 .env
 .env.local

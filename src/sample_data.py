@@ -19,7 +19,7 @@ def generate_sample_data(sample_path: Path, n_rows=100, seed=42):
         "HoursLease": rng.uniform(50, 500, n_rows),
         "Turnover": rng.uniform(50, 500, n_rows),
         "Area(m2)": rng.uniform(50, 500, n_rows),
-        "SalesUnits": rng.poisson(50, n_rows).astype(float),
+        "Sales units": rng.poisson(50, n_rows).astype(float),
     })
     # Inject some missing values
     df.loc[rng.choice(n_rows, 10, replace=False), "SalesUnits"] = np.nan
