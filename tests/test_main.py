@@ -261,14 +261,3 @@ def test_main_single_row_no_runner(minimal_cfg, tiny_df):
     report = json.loads(Path("results/final_report.json").read_text())
     assert report["runner_up"] is None
     assert report["statistical_test"] is None
-
-
-# ── Cleanup fixture: remove results/ after tests ─────────────────────────────
-
-@pytest.fixture(autouse=True)
-def cleanup_results():
-    """Remove results/ dir after each test to avoid cross-test pollution."""
-    yield
-    import shutil
-    if Path("results").exists():
-        shutil.rmtree("results")

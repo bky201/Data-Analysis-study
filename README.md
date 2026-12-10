@@ -229,7 +229,16 @@ fig-11. Per-fold stability by method`
 | standard | Z-score normalization (zero mean, unit variance) |
 | robust | Median/IQR scaling (resistant to outliers) |
 | minmax | Min-Max scaling to [0, 1] |
-| pca | Dimensionality reduction via PCA |
+
+### Dimensionality Reduction Methods Compared
+
+| Method | Description |
+| :--- | :--- |
+| Gaussian | Gaussian Random Projection |
+| Sparse | Sparse Random Projection |
+| Autoencoder (Neural Network) | Non-linear dimensionality reduction via a PyTorch neural network |
+| pca | Principal Component Analysis |
+| svd | Truncated Singular Value Decomposition |
 
 
 ### Models Compared
@@ -318,7 +327,8 @@ evaluation:
 | Job | Gate | Timeout |
 | :--- | :--- | :--- |
 | code-quality | flake8 syntax check | 5 min |
-| test | Unit tests + smoke + notebook execution + secret scan | 10 min |
+| test | Unit tests + smoke + secret scan | 10 min |
+| docker-validation |Dockerfile builds successfully | 15 min |
 | train-and-evaluate | Full pipeline + R² ≥ 0.70 quality gate | 60 min |
 
 - Triggers: push to main/master/develop, pull requests, weekly cron (Mon 02:00 UTC), manual dispatch.
@@ -433,7 +443,38 @@ pytest tests/ -m "not slow" --cov=src --cov-report=term-missing
 pytest tests/ -m "not slow"
 
 # Run a single test
-pytest tests/test_pipeline.py -v
+pytest tests/test_main.py::test_main_smoke_mode_produces_artifacts -v
+```
+
+### Docker
+
+```bash
+# Build
+docker build -t data-pipeline-service:test .
+
+# Run
+docker run --rm \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/results:/app/results \
+  -e DB_HOST=... \
+  -e DB_PASSWORD=... \
+  data-pipeline-service:test
+```
+
+### Docker Compose
+
+```bash
+# First time (train + predict):
+docker compose --profile training up
+
+# Subsequent runs (predict only, artifacts already in ./results/):
+docker compose up pipeline-predictor
+
+# Run only the trainer
+docker compose --profile training up pipeline-trainer
+
+# Rebuild image + run
+docker compose --profile training build && docker compose --profile training up
 ```
 
 ### Environment Variables (Secrets)

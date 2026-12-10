@@ -1,0 +1,25 @@
+services:
+  pipeline-trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ml-pipeline-service:latest
+    command: python main.py
+    volumes:
+      - ./results:/app/results
+      - ./config:/app/config
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    profiles: ["training"]
+
+  # Inference: loads artifacts and runs predict.py
+  pipeline-predictor:
+    image: ml-pipeline-service:latest
+    command: python predict.py
+    volumes:
+      - ./results:/app/results
+      - ./config:/app/config
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: "no"

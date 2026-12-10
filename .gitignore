@@ -1,16 +1,12 @@
 data/1_raw/
-data/2_interim/*
+data/2_interim/
 data/3_processed/
 !data/4_sample_data/
 
-results/best_pipeline/
-results/dtype_summary.csv
-results/final_report.json
-results/output_data_dictionary.csv
-results/quality_report.md
-results/results_discussion.md
-# results/images/
-# results/comparison_summary.csv
+results/*
+
+!results/images/
+!results/comparison_summary.csv
 
 .env
 .env.local
