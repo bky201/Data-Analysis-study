@@ -4,6 +4,8 @@ data/3_processed/
 !data/4_sample_data/
 
 results/best_pipeline/
+results/*.csv
+results/*.md
 # results/images/
 # results/comparison_summary.csv
 

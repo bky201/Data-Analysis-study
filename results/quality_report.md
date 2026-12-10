@@ -1,6 +1,6 @@
 # Data Quality Report
 
-**Generated:** 2026-12-10T00:08:24.651102
+**Generated:** 2026-12-10T03:12:04.020254
 
 **Source:** D:\pro\Data-Analysis-study\data\1_raw\salesworkload.xlsx
 
