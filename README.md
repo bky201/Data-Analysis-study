@@ -55,6 +55,9 @@ project/
 ├── .pre-commit-config.yaml
 ├── .gitattributes
 ├── .gitignore
+├── .dockerignore
+├── docker-compose.yml
+├── Dockerfile
 └── .github/workflows/ci-cd.yml
 ```
 
