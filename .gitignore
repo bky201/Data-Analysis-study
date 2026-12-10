@@ -13,6 +13,7 @@ results/*.md
 .env.local
 *.pem
 *.key
+.coverage
 
 __pycache__/
 *.pyc
