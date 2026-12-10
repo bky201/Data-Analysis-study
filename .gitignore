@@ -4,7 +4,10 @@ data/3_processed/
 !data/4_sample_data/
 
 results/*
-
+results/quality_report.md
+results/final_report.json
+results/output_data_dictionary.json
+results/dtype_summary.json
 !results/images/
 !results/comparison_summary.csv
 
